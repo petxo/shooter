@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/nivel.gd" id="nivel"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="hud"]
 [ext_resource type="Script" path="res://scripts/artilleria.gd" id="artilleria"]
+[ext_resource type="Script" path="res://scripts/ofensiva.gd" id="ofensiva"]
 [ext_resource type="PackedScene" path="res://escenas/humo.tscn" id="humo"]
 [ext_resource type="AudioStream" path="res://sonidos/ambiente_frente.wav" id="fondo"]
 [ext_resource type="Shader" path="res://materiales/barro.gdshader" id="barro"]
@@ -127,12 +128,13 @@ agent_max_slope = 48.0
 cell_height = 0.1
 filter_baking_aabb = AABB(-13.5, -5, -37, 27, 15, 50)
 
-[node name="Nivel" type="Node3D" node_paths=PackedStringArray("jugador", "ametralladora", "escenario", "reunion")]
+[node name="Nivel" type="Node3D" node_paths=PackedStringArray("jugador", "ametralladora", "escenario", "reunion", "ofensiva")]
 script = ExtResource("nivel")
 jugador = NodePath("Jugador")
 ametralladora = NodePath("Ametralladora")
 escenario = NodePath("Escenario")
 reunion = NodePath("Reunion")
+ofensiva = NodePath("Ofensiva")
 
 [node name="Ambiente" type="WorldEnvironment" parent="."]
 environment = SubResource("ambiente")
@@ -468,6 +470,14 @@ postura = 1.0
 position = Vector3(-9.4, -1.6, 6.45)
 rotation_degrees = Vector3(0, 150, 0)
 
+[node name="Oficial" parent="Figurantes" instance=ExtResource("figurante")]
+position = Vector3(2.4, -1.6, 6.5)
+rotation_degrees = Vector3(0, 125, 0)
+
+[node name="Figura" parent="Figurantes/Oficial"]
+lleva = 2
+tela = Color(0.33, 0.4, 0.52, 1)
+
 [node name="Soldados" type="Node3D" parent="."]
 
 [node name="Izquierdo" parent="Soldados" instance=ExtResource("soldado")]
@@ -540,6 +550,15 @@ cast_shadow = 0
 material_override = SubResource("resplandor_material")
 mesh = SubResource("resplandor_malla")
 
+[node name="Ofensiva" type="Node" parent="." node_paths=PackedStringArray("jugador", "companero", "artilleria", "reunion", "oficial", "tropa")]
+script = ExtResource("ofensiva")
+jugador = NodePath("../Jugador")
+companero = NodePath("../Companero")
+artilleria = NodePath("../Artilleria")
+reunion = NodePath("../Reunion")
+oficial = NodePath("../Figurantes/Oficial")
+tropa = NodePath("../Figurantes")
+
 [node name="Interfaz" type="CanvasLayer" parent="."]
 
 [node name="HUD" type="Control" parent="Interfaz" node_paths=PackedStringArray("nivel", "jugador")]
@@ -551,3 +570,5 @@ mouse_filter = 2
 script = ExtResource("hud")
 nivel = NodePath("../..")
 jugador = NodePath("../../Jugador")
+
+[editable path="Figurantes/Oficial"]

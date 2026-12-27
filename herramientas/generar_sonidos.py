@@ -139,6 +139,30 @@ def main():
             fondo[(inicio + i) % n] += x * volumen
     guardar("ambiente_frente", fondo, 0.6, fundido=False)
 
+    # Los nuevos van al final para no cambiar el azar de los anteriores.
+    # Silbato de oficial: dos tonos próximos que baten, con el gorjeo de la bolita.
+    s = 1.7
+    soplo = ruido(s, 1800, 7000)
+    silbato = []
+    fase = 0.0
+    for i in range(int(s * FRECUENCIA)):
+        t = i / FRECUENCIA
+        fuerza = min(1, t / 0.04) * min(1, (s - t) / 0.12) * (0.72 + 0.28 * sin(2 * pi * 31 * t))
+        fase += 2 * pi * (2350 + 45 * sin(2 * pi * 31 * t) - 120 * exp(-t * 18)) / FRECUENCIA
+        silbato.append(fuerza * (sin(fase) + 0.55 * sin(fase * 1.115) + 0.15 * sin(fase * 2) + 0.18 * soplo[i]))
+    guardar("silbato", silbato, 0.6)
+
+    # Proyectil que cae: el tono baja y crece hasta el impacto.
+    s = 1.3
+    aire = ruido(s, 500, 3000)
+    caida = []
+    fase = 0.0
+    for i in range(int(s * FRECUENCIA)):
+        t = i / FRECUENCIA
+        fase += 2 * pi * (1500 - 850 * (t / s) ** 1.4 + 12 * sin(2 * pi * 9 * t)) / FRECUENCIA
+        caida.append((0.15 + 0.85 * (t / s) ** 2) * (0.5 * sin(fase) + 0.6 * aire[i]))
+    guardar("caida_proyectil", caida, 0.6)
+
 
 if __name__ == "__main__":
     main()

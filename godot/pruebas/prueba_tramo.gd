@@ -305,7 +305,8 @@ func _probar_trinchera() -> void:
 		"en la trinchera se está a salvo")
 	_comprobar(companero.global_position.distance_to(_nivel.reunion.global_position) < 1.0,
 		"el compañero va a la salida y espera al jugador")
-	_comprobar("trinchera" in _objetivo(_nivel), "el objetivo es salir de la trinchera")
+	_comprobar(_nivel.ofensiva.fase == Ofensiva.Fase.BOMBARDEO and "espera la orden" in _objetivo(_nivel),
+		"durante el bombardeo hay que esperar la orden")
 
 	# De pie en el fondo no se ve nada; subido al banco de tiro, sí.
 	var frente := Vector3(-1.6, 0.4, -6.0)
@@ -320,6 +321,31 @@ func _probar_trinchera() -> void:
 	await _esperar(0.3)
 	_comprobar(Vision.libre(jugador, jugador.camara.global_position, frente), "se sube andando al banco de tiro y se ve tierra de nadie")
 	await _captura("19_banco_de_tiro")
+
+	# La secuencia completa, con el jugador esperando junto al compañero.
+	Ofensiva.ya_vista = false
+	await _cargar(true)
+	jugador = _nivel.jugador
+	companero = _nivel.get_node("Companero")
+	var ofensiva := _nivel.ofensiva
+	_colocar(jugador, Vector3(-1.5, 0, 7.6))
+	jugador.rotation = Vector3(0, -PI / 2, 0)
+	await _esperar(14.0)
+	await _captura("20_bombardeo")
+	var calla := await _hasta(func() -> bool: return ofensiva.fase == Ofensiva.Fase.SILENCIO, 12.0)
+	_comprobar(calla and companero._guiando and companero._postura > 0.9, "el compañero aguanta agachado hasta la orden")
+	var suena := await _hasta(func() -> bool: return ofensiva.fase == Ofensiva.Fase.ATAQUE, 5.0)
+	_comprobar(suena and "sal de la trinchera" in _objetivo(_nivel), "tras el silencio suena el silbato")
+	await _esperar(0.7)
+	await _captura("21_silbato")
+	var sale := await _hasta(func() -> bool: return companero.global_position.z < 4.8, 6.0)
+	_comprobar(sale and jugador.salud.actual == 100, "con la orden, el compañero sale y nadie ha resultado herido")
+
+	await _cargar(true)
+	_comprobar(_nivel.ofensiva._queda < 5.0, "al reintentar, la espera es corta")
+	_colocar(_nivel.jugador, Vector3(0.5, 0, 4.0))
+	await _esperar(0.1)
+	_comprobar(_nivel.ofensiva.fase == Ofensiva.Fase.ATAQUE, "si el jugador sale antes, se adelanta la orden")
 
 	# Recorrido completo andando, como el jugador: de la salida a tierra de nadie.
 	await _cargar()
@@ -418,10 +444,13 @@ func _probar_raton() -> void:
 	_comprobar(_nivel.jugador.fusil.municion == 4, "el clic izquierdo dispara")
 
 
-func _cargar() -> void:
+## Salvo que se pida, se salta el bombardeo inicial.
+func _cargar(con_bombardeo := false) -> void:
 	change_scene_to_file("res://escenas/nivel.tscn")
 	await scene_changed
 	_nivel = current_scene as Nivel
+	if not con_bombardeo:
+		_nivel.ofensiva.atacar()
 
 
 ## Al abrir el juego, el nivel se carga antes del primer fotograma y no con change_scene_to_file.

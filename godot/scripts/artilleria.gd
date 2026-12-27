@@ -4,6 +4,8 @@ extends Node3D
 ## un proyectil que cae fuera de la zona de juego y sacude la cámara. No hace daño.
 
 const VELOCIDAD_SONIDO := 340.0
+## Desde que se oye venir un proyectil hasta que cae.
+const SEGUNDOS_CAIDA := 1.3
 
 @export var jugador: Jugador
 @export var activa := true
@@ -75,3 +77,19 @@ func proyectil_cercano() -> void:
 	punto = Terreno.suelo(self, punto)
 	Efectos.explosion(self, punto)
 	jugador.temblar(clampf(22.0 / jugador.global_position.distance_to(punto), 0.2, 1.0))
+
+
+## Proyectil dirigido: se oye venir y luego estalla. «fuerza» es cuánto sacude la cámara.
+func lanzar(punto: Vector3, fuerza: float, escala: float, al_caer := Callable()) -> void:
+	punto = Terreno.suelo(self, punto)
+	Sonidos.reproducir(self, Sonidos.CAIDA_PROYECTIL, punto + Vector3.UP * 12.0, -4.0)
+	var caida := create_tween()
+	caida.tween_interval(SEGUNDOS_CAIDA)
+	caida.tween_callback(func() -> void:
+		# No hace daño, así que tampoco debe estallar encima de alguien.
+		if jugador.global_position.distance_to(punto) < 7.0:
+			return
+		Efectos.explosion(self, punto, escala)
+		jugador.temblar(fuerza)
+		if al_caer.is_valid():
+			al_caer.call())

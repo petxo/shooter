@@ -10,6 +10,8 @@ const IMPACTO_TIERRA := preload("res://sonidos/impacto_tierra.wav")
 const IMPACTO_CUERPO := preload("res://sonidos/impacto_cuerpo.wav")
 const IMPACTO_METAL := preload("res://sonidos/impacto_metal.wav")
 const SILBIDO_BALA := preload("res://sonidos/silbido_bala.wav")
+const SILBATO := preload("res://sonidos/silbato.wav")
+const CAIDA_PROYECTIL := preload("res://sonidos/caida_proyectil.wav")
 const CERROJO_ABRIR := preload("res://sonidos/cerrojo_abrir.wav")
 const CERROJO_CERRAR := preload("res://sonidos/cerrojo_cerrar.wav")
 

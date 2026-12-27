@@ -29,7 +29,7 @@ func texto_objetivo() -> String:
 	if nivel.objetivo_cumplido:
 		return "Objetivo cumplido: posición despejada."
 	if nivel.en_trinchera():
-		return "Objetivo: sigue a tu compañero y sal de la trinchera."
+		return nivel.ofensiva.objetivo()
 	if nivel.ametralladora_en_pie():
 		return "Objetivo: flanquea y elimina la ametralladora. Enemigos en pie: %d" % nivel.enemigos_en_pie()
 	return "Objetivo: despeja la posición. Enemigos en pie: %d" % nivel.enemigos_en_pie()
@@ -60,8 +60,16 @@ func _draw() -> void:
 
 	_texto(Vector2(30, 40), texto_objetivo(), 20)
 	_texto(Vector2(30, 65), CONTROLES, 15)
+	_subtitulo(nivel.ofensiva.subtitulo)
 	_texto(Vector2(30, size.y - 35), "SALUD: %d" % jugador.salud.actual, 24)
 	_texto(Vector2(size.x - 210, size.y - 35), texto_municion(), 24)
+
+
+func _subtitulo(texto: String) -> void:
+	if texto.is_empty():
+		return
+	var ancho := get_theme_default_font().get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	_texto(Vector2((size.x - ancho) * 0.5, size.y - 90), texto, 22)
 
 
 func _texto(posicion: Vector2, texto: String, tamano: int) -> void:

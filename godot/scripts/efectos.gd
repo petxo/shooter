@@ -46,14 +46,21 @@ static func disparo(mundo: Node, punto: Vector3, direccion: Vector3) -> void:
 
 
 ## Proyectil de artillería. Es solo ambiente: no hace daño.
-static func explosion(mundo: Node, punto: Vector3) -> void:
-	_luz(mundo, punto + Vector3.UP * 1.5, Color(1.0, 0.6, 0.25), 12.0, 30.0, 0.18)
-	_llama(mundo, punto + Vector3.UP * 1.2, 5.0, 0.12)
-	_terrones(mundo, punto, Vector3.UP, 60, 16.0, 0.12)
+static func explosion(mundo: Node, punto: Vector3, escala := 1.0) -> void:
+	_luz(mundo, punto + Vector3.UP * 1.5 * escala, Color(1.0, 0.6, 0.25), 12.0 * escala, 30.0 * escala, 0.18)
+	_llama(mundo, punto + Vector3.UP * 1.2 * escala, 5.0 * escala, 0.12)
+	_terrones(mundo, punto, Vector3.UP, 60, 16.0 * sqrt(escala), 0.12 * escala)
 	# Un surtidor alto y una nube baja que se queda más tiempo.
-	_polvo(mundo, punto, Vector3.UP, 30, 2.6, 2.4, COLOR_TIERRA, 17.0)
-	_polvo(mundo, punto + Vector3.UP, Vector3.UP, 16, 5.0, 4.0, COLOR_POLVO, 4.0)
+	_polvo(mundo, punto, Vector3.UP, 30, 2.6 * escala, 2.4 * escala, COLOR_TIERRA, 17.0 * escala)
+	_polvo(mundo, punto + Vector3.UP, Vector3.UP, 16, 5.0 * escala, 4.0 * escala, COLOR_POLVO, 4.0 * escala)
 	Sonidos.reproducir(mundo, Sonidos.EXPLOSION_CERCANA, punto, 6.0)
+
+
+## Tierra que se desprende del parapeto y cae sobre la trinchera.
+static func lluvia_tierra(mundo: Node, punto: Vector3) -> void:
+	for lado: float in [-1.0, 1.0]:
+		_terrones(mundo, punto + Vector3(randf_range(-0.8, 0.8), 0.0, lado * 1.1), Vector3.DOWN, 14, 1.2, 0.05)
+	_polvo(mundo, punto, Vector3.DOWN, 6, 1.2, 1.6, COLOR_POLVO, 1.0)
 
 
 static func _terrones(mundo: Node, punto: Vector3, direccion: Vector3, cantidad: int, velocidad: float, tamano: float) -> void:

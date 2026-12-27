@@ -7,6 +7,7 @@ extends Node3D
 @export var escenario: NavigationRegion3D
 ## Pie de la rampa por la que se sale de la trinchera.
 @export var reunion: Marker3D
+@export var ofensiva: Ofensiva
 
 var objetivo_cumplido := false
 

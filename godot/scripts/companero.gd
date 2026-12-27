@@ -20,6 +20,9 @@ extends Soldado
 ## El jugador ha llegado al punto de reunión si está así de cerca.
 @export var distancia_reunion := 4.5
 
+## Hasta que Ofensiva da la orden, no sale aunque el jugador esté a su lado.
+var orden_recibida := true
+
 var _guiando := true
 
 
@@ -41,9 +44,14 @@ func _actuar_sin_cobertura() -> void:
 	if _guiando:
 		_agente.target_position = reunion.global_position
 		var falta := jugador.global_position - reunion.global_position
-		_guiando = falta.length() > distancia_reunion and falta.z > -distancia_reunion
+		_guiando = not orden_recibida or (falta.length() > distancia_reunion and falta.z > -distancia_reunion)
 		return
 	var destino := NavigationServer3D.map_get_closest_point(
 		_agente.get_navigation_map(), jugador.global_position + desplazamiento)
 	if _agente.target_position.distance_to(destino) > margen:
 		_agente.target_position = destino
+
+
+## Aguanta el bombardeo rodilla en tierra.
+func _quiere_agacharse() -> bool:
+	return super() or (not orden_recibida and _agente.is_navigation_finished())

@@ -303,11 +303,7 @@ func _caer() -> void:
 
 ## Se agacha en las coberturas bajas y se pone de pie para disparar o desplazarse.
 func _ajustar_postura(delta: float) -> void:
-	var agachado := false
-	if _cobertura != null and _cobertura.baja:
-		agachado = estado == Estado.CUBIERTO or (estado == Estado.IR_A_COBERTURA
-			and global_position.distance_to(_cobertura.global_position) < 1.5)
-	_postura = move_toward(_postura, 1.0 if agachado else 0.0, delta * 5.0)
+	_postura = move_toward(_postura, 1.0 if _quiere_agacharse() else 0.0, delta * 5.0)
 
 	var escala := _escala()
 	_boca.position.y = _altura_boca * escala
@@ -346,6 +342,13 @@ func _mover(delta: float) -> void:
 
 
 # --- A concretar por cada bando ---
+
+func _quiere_agacharse() -> bool:
+	if _cobertura == null or not _cobertura.baja:
+		return false
+	return estado == Estado.CUBIERTO or (estado == Estado.IR_A_COBERTURA
+		and global_position.distance_to(_cobertura.global_position) < 1.5)
+
 
 func _encara_al_rival() -> bool:
 	return estado == Estado.ASOMADO

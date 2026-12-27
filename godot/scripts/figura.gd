@@ -5,7 +5,7 @@ extends Node3D
 ## puntería, ni visión. Quien la lleva escribe velocidad, postura y apuntado; los pies buscan el
 ## terreno y las manos, el arma.
 
-enum Arma3D { FUSIL, AMETRALLADORA }
+enum Arma3D { FUSIL, AMETRALLADORA, NINGUNA }
 
 const CADERA_DE_PIE := 0.9
 const CADERA_AGACHADO := 0.3
@@ -13,6 +13,7 @@ const TOBILLO := 0.08
 const ZANCADA := 0.42
 const SEGUNDOS_CAIDA := 0.75
 const SEGUNDOS_CERROJO := 0.7
+const SEGUNDOS_SILBATO := 2.2
 
 @export var tela := Color(0.4, 0.43, 0.36)
 @export var casco := PiezasSoldado.Casco.ACERO
@@ -35,6 +36,7 @@ var _tiempo := randf() * 10.0
 var _retroceso := 0.0
 var _cerrojo := 0.0
 var _dolor := 0.0
+var _silbato := 0.0
 var _caida := -1.0
 ## 1 cae de espaldas, -1 de bruces.
 var _lado_caida := 1.0
@@ -48,7 +50,8 @@ func _ready() -> void:
 	for nombre: String in ["muslo", "pierna", "brazo", "antebrazo"]:
 		for lado: String in ["i", "d"]:
 			_piezas[nombre + lado] = _agregar(mallas[nombre])
-	_arma = _agregar(PiezasSoldado.fusil() if lleva == Arma3D.FUSIL else PiezasSoldado.ametralladora())
+	_arma = _agregar(PiezasSoldado.ametralladora() if lleva == Arma3D.AMETRALLADORA else PiezasSoldado.fusil())
+	_arma.visible = lleva != Arma3D.NINGUNA
 	_posar()
 	set_process(not Engine.is_editor_hint())
 
@@ -57,6 +60,7 @@ func _process(delta: float) -> void:
 	_tiempo += delta
 	_retroceso = move_toward(_retroceso, 0.0, delta * 6.0)
 	_cerrojo = maxf(0.0, _cerrojo - delta)
+	_silbato = maxf(0.0, _silbato - delta)
 	_dolor = move_toward(_dolor, 0.0, delta * 3.5)
 	var rapidez := Vector2(velocidad.x, velocidad.z).length()
 	_marcha = move_toward(_marcha, clampf(rapidez / 4.0, 0.0, 1.0), delta * 6.0)
@@ -74,6 +78,11 @@ func disparar() -> void:
 	_retroceso = 1.0
 	if lleva == Arma3D.FUSIL:
 		_cerrojo = SEGUNDOS_CERROJO + 0.25
+
+
+## Se lleva el silbato a la boca.
+func silbar() -> void:
+	_silbato = SEGUNDOS_SILBATO
 
 
 func encajar_golpe() -> void:
@@ -157,6 +166,11 @@ func _posar() -> void:
 		var letra := "i" if lado < 0.0 else "d"
 		var hombro := cadera + tronco * Vector3(lado * 0.215, 0.43, 0.0)
 		var mano := _arma.transform * _agarre(lado)
+		if lleva == Arma3D.NINGUNA:
+			mano = cadera + tronco * Vector3(lado * 0.27, -0.08, -0.08)
+		if lado > 0.0 and _silbato > 0.0:
+			var boca_cara := cuello + mirada * Vector3(0.02, 0.1, -0.15)
+			mano = mano.lerp(boca_cara, smoothstep(0.0, 0.3, minf(_silbato, SEGUNDOS_SILBATO - _silbato + 0.1)))
 		if caido > 0.0:
 			var suelta := cadera + tronco * Vector3(lado * 0.55, 0.3 + 0.2 * lado, 0.0)
 			suelta.y = _suelo(suelta) + 0.06
