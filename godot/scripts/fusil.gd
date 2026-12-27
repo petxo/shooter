@@ -21,8 +21,6 @@ var apuntado := 0.0
 var _progreso := 0.0
 var _retroceso := 0.0
 var _fase_paso := 0.0
-var _sonido_abrir := Sonidos.clic(1800.0)
-var _sonido_cerrar := Sonidos.clic(1200.0)
 
 @onready var boca: Marker3D = $Boca
 @onready var _cerrojo: Node3D = $Cerrojo
@@ -96,9 +94,9 @@ func _avanzar(paso: float, abrir: float, cerrar: float) -> void:
 	var antes := _progreso
 	_progreso = minf(1.0, _progreso + paso)
 	if antes < abrir and _progreso >= abrir:
-		Sonidos.reproducir(self, _sonido_abrir, global_position)
+		Sonidos.reproducir(self, Sonidos.CERROJO_ABRIR, global_position)
 	if antes < cerrar and _progreso >= cerrar:
-		Sonidos.reproducir(self, _sonido_cerrar, global_position)
+		Sonidos.reproducir(self, Sonidos.CERROJO_CERRAR, global_position)
 
 
 func _animar(velocidad: float) -> void:

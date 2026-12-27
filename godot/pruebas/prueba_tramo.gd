@@ -1,21 +1,41 @@
 extends SceneTree
 ## Prueba automática del tramo. Desde la carpeta godot/:
 ##   godot_console --headless --fixed-fps 120 --path . --script res://pruebas/prueba_tramo.gd
+## Es más rápido «python herramientas/probar.py», que lanza sus partes (--parte=nombre) a la vez.
 ## Con ventana (sin --headless) y «-- --capturas» guarda además imágenes en capturas/.
 
 var _fallos := 0
 var _ficha_fusil: Arma = load("res://datos/fusil_cerrojo.tres")
 var _nivel: Nivel
 var _capturar := "--capturas" in OS.get_cmdline_user_args()
+var _parte := ""
 
 
 func _initialize() -> void:
+	for argumento in OS.get_cmdline_user_args():
+		if argumento.begins_with("--parte="):
+			_parte = argumento.trim_prefix("--parte=")
 	_ejecutar()
 
 
 func _ejecutar() -> void:
 	# Las pruebas necesitan disparos exactos; la dispersión se comprueba aparte.
 	_ficha_fusil.dispersion_cadera = 0.0
+	var partes := {
+		"basico": _probar_basico, "companero": _probar_companero, "soldados": _probar_soldados,
+		"fusil": _probar_fusil, "ambiente": _probar_ambiente, "terreno": _probar_terreno,
+	}
+	# El ratón solo se puede capturar con ventana.
+	if _capturar:
+		partes["raton"] = _probar_raton
+	for parte: String in partes:
+		if _parte.is_empty() or _parte == parte:
+			await partes[parte].call()
+	print("RESULTADO: %s" % ("todo correcto" if _fallos == 0 else "%d fallos" % _fallos))
+	quit(mini(_fallos, 1))
+
+
+func _probar_basico() -> void:
 	_cargar_como_el_juego()
 	var jugador := _nivel.jugador
 	await _esperar(0.5)
@@ -36,7 +56,7 @@ func _ejecutar() -> void:
 	Input.action_press("avanzar")
 	await _esperar(1.0)
 	Input.action_release("avanzar")
-	_comprobar(jugador.position.z < -3.5 and absf(jugador.position.x) < 0.01, "W avanza hacia -Z")
+	_comprobar(jugador.position.z < -3.5 and absf(jugador.position.x) < 0.05, "W avanza hacia -Z")
 	# El resto comprueba al jugador solo; el compañero tiene su propia prueba.
 	companero.queue_free()
 	_quitar_soldados()
@@ -44,17 +64,17 @@ func _ejecutar() -> void:
 	Input.action_press("saltar")
 	await _esperar(0.2)
 	Input.action_release("saltar")
-	_comprobar(jugador.position.y > 0.4, "Espacio salta")
+	_comprobar(jugador.position.y > Terreno.suelo(jugador, jugador.position).y + 0.4, "Espacio salta")
 	await _esperar(1.0)
 
-	jugador.position = Vector3(0, 0, -13)
+	_colocar(jugador, Vector3(0, 0, -13))
 	_apuntar(_nivel.ametralladora.global_position)
 	await _esperar(0.1)
 	_comprobar(jugador.disparar(), "el fusil dispara")
 	_comprobar(_nivel.ametralladora.salud.actual == 100, "la cobertura detiene las balas del jugador")
 	await _esperar(1.3)
 
-	jugador.position = Vector3(5, 0, -14)
+	_colocar(jugador, Vector3(5, 0, -14))
 	await _esperar(3.0)
 	_comprobar(jugador.salud.actual < 100, "la ametralladora hiere a quien está al descubierto")
 	_apuntar(_nivel.ametralladora.global_position + Vector3.UP * 0.5)
@@ -77,7 +97,7 @@ func _ejecutar() -> void:
 	jugador = _nivel.jugador
 	_nivel.get_node("Companero").queue_free()
 	_quitar_soldados()
-	jugador.position = Vector3(5, 0, -14)
+	_colocar(jugador, Vector3(5, 0, -14))
 	await _esperar(60.0 if not _capturar else 30.0)
 	_comprobar(not jugador.salud.esta_vivo(), "el fuego continuado abate al jugador")
 	var antes := jugador.position
@@ -87,12 +107,6 @@ func _ejecutar() -> void:
 	_comprobar(jugador.position.is_equal_approx(antes) and not jugador.disparar(), "abatido no se mueve ni dispara")
 	await _captura("5_abatido")
 
-	await _probar_companero()
-	await _probar_soldados()
-	await _probar_fusil()
-	if _capturar:
-		await _probar_raton()
-
 	var reinicio := InputEventAction.new()
 	reinicio.action = "reiniciar"
 	reinicio.pressed = true
@@ -101,16 +115,13 @@ func _ejecutar() -> void:
 	_nivel = current_scene as Nivel
 	_comprobar(_nivel != null and _nivel.jugador.salud.actual == 100, "Intro reinicia la partida")
 
-	print("RESULTADO: %s" % ("todo correcto" if _fallos == 0 else "%d fallos" % _fallos))
-	quit(mini(_fallos, 1))
-
 
 func _probar_companero() -> void:
 	await _cargar()
 	var companero: Companero = _nivel.get_node("Companero")
 	var nido := _nivel.ametralladora
 	_quitar_soldados()
-	_nivel.jugador.position = Vector3(0, 0, -5)
+	_colocar(_nivel.jugador, Vector3(0, 0, -5))
 	var cubierto := await _hasta(func() -> bool: return companero.estado == Companero.Estado.CUBIERTO, 6.0)
 	_comprobar(cubierto and not nido.ve_a(companero), "el compañero llega a una cobertura que lo oculta")
 	await _captura("6_companero_cubierto")
@@ -127,14 +138,14 @@ func _probar_companero() -> void:
 
 	# El jugador ocupa su cobertura: tiene que irse a otra.
 	var anterior := companero._cobertura
-	_nivel.jugador.position = anterior.global_position
+	_colocar(_nivel.jugador, anterior.global_position)
 	# Los soldados deciden cada 0,25 s: hay que darles más de una ocasión.
 	var cede := await _hasta(func() -> bool:
 		return companero._cobertura != null and companero._cobertura != anterior, 0.6)
 	_comprobar(cede, "cede la cobertura al jugador")
 
 	nido.salud.recibir_dano(100)
-	_nivel.jugador.position = Vector3(5, 0, -24)
+	_colocar(_nivel.jugador, Vector3(5, 0, -24))
 	await _esperar(9.0)
 	_comprobar(companero.global_position.distance_to(_nivel.jugador.global_position) < 6.0,
 		"sin enemigos, rodea los obstáculos y sigue al jugador")
@@ -155,7 +166,7 @@ func _probar_soldados() -> void:
 	soldados[2].queue_free()
 	_nivel.ametralladora.salud.recibir_dano(100)
 	_comprobar(not _nivel.objetivo_cumplido, "sin ametralladora aún queda despejar la posición")
-	jugador.position = Vector3(5, 0, -14)
+	_colocar(jugador, Vector3(5, 0, -14))
 	var asomado := await _hasta(func() -> bool: return derecho.estado == Soldado.Estado.ASOMADO, 8.0)
 	_comprobar(asomado, "el soldado se asoma cuando tiene al jugador a tiro")
 	var salud_antes := jugador.salud.actual
@@ -166,15 +177,14 @@ func _probar_soldados() -> void:
 	_comprobar(herido, "el soldado hiere al jugador al descubierto")
 
 	var anterior := derecho._cobertura
-	jugador.position = Vector3(11, 0, -24.5)
+	_colocar(jugador, Vector3(11, 0, -24.5))
 	var cambia := await _hasta(func() -> bool: return derecho._cobertura != anterior, 1.0)
 	_comprobar(cambia, "si lo flanquean, deja su cobertura")
 
 	jugador.salud.curar(100)
 	derecho.set_physics_process(false)
-	derecho.global_position = Vector3(6.5, 0, -25)
-	jugador.position = Vector3(6.5, 0, -33)
-	jugador.position.x = 9.5
+	_colocar(derecho, Vector3(6.5, 0, -25))
+	_colocar(jugador, Vector3(9.5, 0, -33))
 	await _esperar(1.3)
 	_apuntar(derecho.global_position + Vector3.UP * 0.9)
 	await _esperar(0.1)
@@ -190,7 +200,7 @@ func _probar_soldados() -> void:
 	await _cargar()
 	var otro: SoldadoEnemigo = _nivel.get_node("Soldados/Derecho")
 	otro.set_physics_process(false)
-	_nivel.jugador.position = otro.global_position + Vector3(0, 0, -4)
+	_colocar(_nivel.jugador, otro.global_position + Vector3(0, 0, -4))
 	_apuntar(otro.global_position + Vector3.UP * 1.55)
 	await _esperar(0.1)
 	_apuntar(otro.global_position + Vector3.UP * 1.55)
@@ -239,6 +249,82 @@ func _probar_fusil() -> void:
 	fusil.reserva = 0
 	_comprobar(not jugador.disparar() and fusil.estado == Fusil.Estado.LISTO, "sin munición no dispara ni recarga")
 	fusil.arma.dispersion_cadera = 0.0
+
+
+func _probar_ambiente() -> void:
+	await _cargar()
+	_quitar_soldados()
+	var jugador := _nivel.jugador
+	var artilleria: Artilleria = _nivel.get_node("Artilleria")
+	artilleria.activa = false
+	await _esperar(0.5)
+	var vista := jugador.camara.global_basis.z
+	artilleria.proyectil_cercano()
+	artilleria.disparo_lejano()
+	# Enseguida: si cae lejos, el temblor dura menos de 0,2 s.
+	await _esperar(0.1)
+	_comprobar(jugador._temblor > 0.0 and jugador.camara.global_basis.z.is_equal_approx(vista),
+		"la artillería sacude la cámara sin desviar la puntería")
+	await _esperar(0.3)
+	await _captura("14_artilleria")
+	_comprobar(jugador.salud.actual == 100, "la artillería no hiere al jugador")
+	_apuntar(Terreno.suelo(jugador, Vector3(0, 0, -5)))
+	await _esperar(0.1)
+	jugador.disparar()
+	await _esperar(0.12)
+	await _captura("15_impacto_tierra")
+	await _esperar(9.0)
+	# Los sonidos no cuentan: duran tiempo real y aquí la partida va acelerada.
+	var restos := artilleria.get_children().filter(func(n: Node) -> bool: return n is not AudioStreamPlayer3D)
+	_comprobar(restos.size() == 2, "los efectos visuales se borran al terminar")
+
+	_colocar(jugador, Vector3(12, 0, 1))
+	jugador.rotation = Vector3(0, -PI / 2, 0)
+	Input.action_press("avanzar")
+	await _esperar(1.5)
+	Input.action_release("avanzar")
+	_comprobar(jugador.position.x < 13.6 and jugador.position.y > -3.0, "los límites impiden salir del mapa")
+
+
+func _probar_terreno() -> void:
+	await _cargar()
+	_quitar_soldados()
+	_nivel.get_node("Companero").queue_free()
+	await _esperar(0.5)
+	var jugador := _nivel.jugador
+	var nido := _nivel.ametralladora
+	var mapa := jugador.get_world_3d().navigation_map
+	var salida := jugador.global_position
+	var aislados := PackedStringArray()
+	for punto: PuntoCobertura in get_nodes_in_group(PuntoCobertura.GRUPO):
+		var camino := NavigationServer3D.map_get_path(mapa, salida, punto.global_position, true)
+		var fin := camino[-1] if not camino.is_empty() else salida
+		if Vector2(fin.x - punto.global_position.x, fin.z - punto.global_position.z).length() > 0.35:
+			aislados.append("%s/%s" % [punto.get_parent().name, punto.global_position.snappedf(0.1)])
+	_comprobar(aislados.is_empty(), "se puede llegar a todas las coberturas %s" % ", ".join(aislados))
+
+	_colocar(jugador, _nivel.get_node("Escenario/Terreno/CraterDerecho").global_position)
+	await _esperar(0.3)
+	_comprobar(nido.ve_a(jugador), "de pie en un cráter, la ametralladora te ve")
+	await _captura("16_crater_de_pie")
+	Input.action_press("agacharse")
+	await _esperar(0.4)
+	_comprobar(not nido.ve_a(jugador), "agachado en un cráter, no")
+	await _captura("17_crater_agachado")
+	Input.action_release("agacharse")
+
+	# Salir andando demuestra que las paredes no atrapan a nadie.
+	jugador.rotation = Vector3.ZERO
+	var antes := jugador.global_position
+	Input.action_press("retroceder")
+	await _esperar(1.8)
+	Input.action_release("retroceder")
+	_comprobar(jugador.global_position.z > antes.z + 4.5, "se puede salir del cráter andando")
+
+
+## Pone a alguien sobre el terreno en ese punto del mapa.
+func _colocar(quien: Node3D, sitio: Vector3) -> void:
+	quien.global_position = Terreno.suelo(quien, sitio) + Vector3.UP * 0.03
 
 
 ## Quita a los soldados enemigos en las pruebas que tratan solo de la ametralladora.
@@ -310,4 +396,6 @@ func _captura(nombre: String) -> void:
 	await process_frame
 	await RenderingServer.frame_post_draw
 	DirAccess.make_dir_absolute("res://capturas")
+	# Evita que Godot importe las capturas como recursos del juego.
+	FileAccess.open("res://capturas/.gdignore", FileAccess.WRITE)
 	root.get_texture().get_image().save_png("res://capturas/%s.png" % nombre)

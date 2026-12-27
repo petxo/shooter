@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/humo.gd" id="humo"]
+
+[node name="Humo" type="CPUParticles3D"]
+amount = 36
+lifetime = 12.0
+emission_shape = 1
+emission_sphere_radius = 0.8
+direction = Vector3(0.25, 1, 0)
+spread = 8.0
+gravity = Vector3(0.12, 0, 0)
+initial_velocity_min = 1.2
+initial_velocity_max = 1.9
+angle_max = 360.0
+scale_amount_min = 5.0
+scale_amount_max = 8.0
+script = ExtResource("humo")

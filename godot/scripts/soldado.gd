@@ -8,8 +8,13 @@ extends CharacterBody3D
 
 enum Estado { SIN_COBERTURA, IR_A_COBERTURA, CUBIERTO, ASOMADO }
 
+## Alturas desde los pies del punto al que se apunta, de pie y agachado.
 const ALTURA_APUNTADO := 1.43
+const ALTURA_AGACHADO := 0.75
 const ALTURA_CABEZA := 1.4
+const ALTURA_CUERPO := 1.7
+## Fracción de la altura que conserva al agacharse.
+const ESCALA_AGACHADO := 0.6
 const SEGUNDOS_ENTRE_DECISIONES := 0.25
 
 @export var arma: Arma
@@ -44,6 +49,8 @@ var _amenaza: Node3D
 var _atencion := 0.0
 var _cobertura: PuntoCobertura
 var _asomo := Vector3.ZERO
+## 0 de pie, 1 agachado.
+var _postura := 0.0
 var _espera := 0.0
 var _espera_decision := 0.0
 var _sin_vista := 0.0
@@ -52,12 +59,16 @@ var _disparos_pendientes := 0
 var _salud_al_asomarse := 0
 var _recuperacion := 0.0
 var _gravedad: float = ProjectSettings.get_setting("physics/3d/default_gravity")
-var _sonido_disparo := Sonidos.disparo()
 
 @onready var salud: Salud = $Salud
 @onready var _agente: NavigationAgent3D = $Agente
 @onready var _boca: Marker3D = $Boca
 @onready var _fusil: Node3D = $Fusil
+@onready var _cuerpo: Node3D = $Cuerpo
+@onready var _cabeza: Node3D = $Cabeza
+@onready var _colision: CollisionShape3D = $Colision
+@onready var _altura_cabeza: float = _cabeza.position.y
+@onready var _altura_fusil: float = _fusil.position.y
 
 
 func _ready() -> void:
@@ -87,11 +98,12 @@ func _physics_process(delta: float) -> void:
 			_intentar_asomarse(delta)
 		Estado.ASOMADO:
 			_combatir()
+	_ajustar_postura(delta)
 	_mover(delta)
 
 
 func punto_apuntado() -> Vector3:
-	return global_position + Vector3.UP * ALTURA_APUNTADO
+	return global_position + Vector3.UP * lerpf(ALTURA_APUNTADO, ALTURA_AGACHADO, _postura)
 
 
 func posicion_boca() -> Vector3:
@@ -99,7 +111,7 @@ func posicion_boca() -> Vector3:
 
 
 func es_cabeza(punto: Vector3) -> bool:
-	return punto.y - global_position.y >= ALTURA_CABEZA
+	return punto.y - global_position.y >= ALTURA_CABEZA * _escala()
 
 
 func llamar_atencion(quien: Node3D) -> void:
@@ -260,10 +272,12 @@ func _disparar() -> void:
 		var impacto := Vision.obstaculo(self, origen, fin)
 		if impacto:
 			fin = impacto.position
-			Efectos.marca_impacto(impacto.collider, fin, impacto.normal)
+			Efectos.impacto_escenario(get_parent(), impacto)
+		if _rival is Jugador:
+			Sonidos.silbido(get_parent(), origen, fin, _rival.camara.global_position)
 	Efectos.trazadora(get_parent(), origen, fin, Color(1.0, 0.9, 0.6), 0.015)
-	Efectos.fogonazo(get_parent(), origen)
-	Sonidos.reproducir(get_parent(), _sonido_disparo, origen)
+	Efectos.disparo(get_parent(), origen, origen.direction_to(fin))
+	Sonidos.reproducir(get_parent(), Sonidos.DISPARO_FUSIL, origen)
 	_rival.llamar_atencion(self)
 
 
@@ -288,6 +302,28 @@ func _caer() -> void:
 
 
 # --- Movimiento ---
+
+## Se agacha en las coberturas bajas y se pone de pie para disparar o desplazarse.
+func _ajustar_postura(delta: float) -> void:
+	var agachado := false
+	if _cobertura != null and _cobertura.baja:
+		agachado = estado == Estado.CUBIERTO or (estado == Estado.IR_A_COBERTURA
+			and global_position.distance_to(_cobertura.global_position) < 1.5)
+	_postura = move_toward(_postura, 1.0 if agachado else 0.0, delta * 5.0)
+
+	var escala := _escala()
+	_cuerpo.scale.y = escala
+	_cuerpo.position.y = 0.7 * escala
+	_cabeza.position.y = _altura_cabeza - ALTURA_CUERPO * (1.0 - escala)
+	_fusil.position.y = _altura_fusil * escala
+	_boca.position.y = _altura_fusil * escala
+	_colision.shape.height = ALTURA_CUERPO * escala
+	_colision.position.y = ALTURA_CUERPO * escala * 0.5
+
+
+func _escala() -> float:
+	return lerpf(1.0, ESCALA_AGACHADO, _postura)
+
 
 func _ha_llegado(destino: Vector3) -> bool:
 	return Vector2(destino.x - global_position.x, destino.z - global_position.z).length() < 0.4

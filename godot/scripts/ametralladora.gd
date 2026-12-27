@@ -6,6 +6,8 @@ extends StaticBody3D
 const GRUPO_RIVAL := "aliados"
 
 @export var alcance := 22.0
+## El origen está en el centro del cuerpo, no en la base.
+@export var altura_base := 0.85
 @export var espera_inicial := 1.5
 @export var segundos_entre_disparos := 0.25
 @export var dano := 3
@@ -80,13 +82,20 @@ func _disparar() -> void:
 		_ultimo_punto = objetivo.punto_apuntado()
 
 	# Sin objetivo a la vista pero con atención, sigue batiendo el último punto donde lo vio.
+	var origen := posicion_boca()
 	var fin := _ultimo_punto
 	if objetivo != null and randf() < probabilidad_acierto:
 		objetivo.salud.recibir_dano(dano)
 	else:
+		# La bala perdida sigue su camino hasta dar con algo.
 		var desvio := Vector3(randfn(0, 1), randfn(0, 1), randfn(0, 1)).normalized()
-		fin += desvio * dispersion
-	var obstaculo := Vision.obstaculo(self, posicion_boca(), fin)
-	if obstaculo:
-		fin = obstaculo.position
-	Efectos.trazadora(get_parent(), posicion_boca(), fin, Color(1.0, 0.55, 0.15), 0.03)
+		fin = origen + origen.direction_to(fin + desvio * dispersion) * alcance * 1.5
+		var impacto := Vision.obstaculo(self, origen, fin)
+		if impacto:
+			fin = impacto.position
+			Efectos.impacto_escenario(get_parent(), impacto)
+		if objetivo is Jugador:
+			Sonidos.silbido(get_parent(), origen, fin, objetivo.camara.global_position)
+	Efectos.trazadora(get_parent(), origen, fin, Color(1.0, 0.55, 0.15), 0.03)
+	Efectos.disparo(get_parent(), origen, origen.direction_to(fin))
+	Sonidos.reproducir(get_parent(), Sonidos.DISPARO_AMETRALLADORA, origen)

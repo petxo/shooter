@@ -14,11 +14,11 @@ El usuario juega con `jugar.cmd` y abre el editor con `editor.cmd`. En este equi
 # Tras crear scripts con class_name o añadir assets (también en un clon nuevo)
 godot_console --headless --path . --import
 
-# Prueba automática, unos segundos. Ejecutar tras cada cambio.
-godot_console --headless --fixed-fps 120 --path . --script res://pruebas/prueba_tramo.gd
+# Prueba automática, unos 10 s: importa y lanza sus partes a la vez. Ejecutar tras cada cambio.
+python ../herramientas/probar.py
 
 # Igual, con ventana: prueba también el ratón y guarda imágenes en capturas/
-godot_console --fixed-fps 60 --disable-vsync --path . --script res://pruebas/prueba_tramo.gd -- --capturas
+python ../herramientas/probar.py --capturas
 ```
 
 La prueba carga primero el nivel como lo hace el juego (`_cargar_como_el_juego`). Un script de prueba no equivale a una partida: si algo falla solo al jugar, arranca el juego real (`godot_console --path .`) sobre una copia con trazas.
@@ -27,7 +27,11 @@ Las sensaciones de juego (peso del fusil, ritmo, tensión) solo las puede valida
 
 ## Arquitectura
 
-- `escenas/nivel.tscn`: escena principal. El escenario son nodos `CSGBox3D` editables en el editor. Es un `NavigationRegion3D`: la malla de navegación la calcula `nivel.gd` al empezar a partir de las medidas de los `CSGBox3D`, así que mover cubos no obliga a regenerarla. Tiene que hacerse en `_ready` y sin `bake_navigation_mesh()`: de otro modo sale vacía al abrir el juego y nadie se mueve. Las referencias entre nodos se asignan con `@export`; los bandos se buscan por grupo (`aliados`, `enemigos`, `coberturas`).
+- `escenas/nivel.tscn`: escena principal. Bajo `Escenario` (`NavigationRegion3D`) están el terreno y los obstáculos, generados por código con scripts `@tool`: se ven y se mueven en el editor. La malla de navegación la calcula `nivel.gd` en `_ready` con las caras del terreno y las cajas de los obstáculos; si se hace más tarde, sale vacía y nadie se mueve. Las referencias entre nodos se asignan con `@export`; los bandos se buscan por grupo (`aliados`, `enemigos`, `coberturas`).
+- `scripts/terreno.gd`: relieve, cráteres y colisión, con semilla fija. `Terreno.suelo(nodo, punto)` da el punto del suelo: no supongas nunca altura 0. Los nodos del grupo `apoyados` se colocan solos sobre él (`altura_base` si su origen no está en los pies). `Terreno` va antes que los obstáculos en el árbol. En el editor, tras mover un cráter, marcar `Regenerar`.
+- `scripts/crater.gd`: cráter a mano, hijo de `Terreno`. Es cobertura solo agachado; con más de 1 m de profundidad no se ve fuera ni de pie.
+- `scripts/obstaculo.gd`: base de `muro_sacos.gd`, `muro_ladrillo.gd`, `tocon.gd` y `alambrada.gd`. Se genera a partir de `tamano` y `semilla`, choca como una caja y crea sus puntos de cobertura. Un tipo nuevo solo concreta `_construir()`. La alambrada está en la capa 5: corta el paso, no las balas ni la vista.
+- `scripts/formas.gd`: mallas y materiales compartidos; las copias se dibujan por lotes (`MultiMesh`). `scripts/decorado.gd`: piedras, tablones y tocones lejanos sin colisión.
 - `scripts/nivel.gd`: estado del objetivo y reinicio.
 - `scripts/jugador.gd`: movimiento, cámara y disparo por rayo.
 - `scripts/fusil.gd` + `escenas/fusil.tscn`: fusil en pantalla. Munición, cerrojo, recarga, apuntado y su animación por código. El origen del nodo es la línea de mira. Sus materiales usan `z_clip_scale` para no atravesar paredes.
@@ -38,15 +42,19 @@ Las sensaciones de juego (peso del fusil, ritmo, tensión) solo las puede valida
   - `scripts/companero.gd`: sigue al jugador y atrae el fuego. No hiere (`punteria = 0`) ni puede morir (`Salud.minima = 1`).
   - `scripts/soldado_enemigo.gd`: defiende un radio alrededor de donde se coloca en `nivel.tscn`, bajo `Soldados`.
 - Todo combatiente (soldados, ametralladora, jugador) está en el grupo de su bando, tiene la propiedad `salud` y ofrece `punto_apuntado()`, `posicion_boca()` y `llamar_atencion()`. Un tipo nuevo de combatiente debe cumplirlo.
-- `scripts/punto_cobertura.gd`: marcador colocado a mano junto a cada cobertura, válido para ambos bandos; protege si lo tapa un obstáculo a menos de 2,5 m. Si se mueve un cubo, hay que mover también sus puntos.
+- `scripts/punto_cobertura.gd`: sitio donde esconderse, válido para ambos bandos. Los crean obstáculos y cráteres. Con `baja`, los soldados se agachan y se levantan para disparar.
 - `scripts/vision.gd`: líneas de tiro contra el escenario.
 - `scripts/hud.gd`: interfaz dibujada en `_draw`. Los `Control` deben llevar `mouse_filter = 2` o se tragan los clics del juego.
-- `scripts/efectos.gd` y `scripts/sonidos.gd`: funciones estáticas con efectos y sonidos provisionales generados por código.
+- `scripts/efectos.gd`: funciones estáticas de partículas, luces y trazadoras que se borran solas. `scripts/humo.gd` + `escenas/humo.tscn`: humo continuo y bruma, solo visual (los enemigos ven a través de él).
+- `scripts/artilleria.gd`: fogonazos en el horizonte y proyectiles que caen fuera del mapa y sacuden la cámara. No hace daño.
+- `scripts/sonidos.gd`: catálogo de `sonidos/*.wav` y su reproducción. Los genera `python herramientas/generar_sonidos.py` (sin dependencias); para usar una grabación, sustituir el `.wav` por otro del mismo nombre y no volver a lanzar el generador.
+- `materiales/`: sombreadores con ruido procedural, solo visuales. `barro.gdshader` (suelo: `humedad` y `charcos` se ajustan en el material `tierra` de `nivel.tscn`) lee del color de vértice datos que escribe `terreno.gd`. `sucio.gdshader` (muros, sacos, madera, piedras) usa el color y la altura sobre el suelo que escribe `Formas.lote`; se ajusta en `sucio.tres`. Sin ventana no se compilan: tras tocarlos, probar con `--capturas`.
+- La niebla, el cielo y el barro están en `nivel.tscn`. La densidad de la niebla debe dejar ver a los enemigos hasta su alcance de tiro (22 m).
 
 ## Convenciones
 
 - Medidas en metros. **-Z** es el avance hacia el enemigo, +X la derecha, +Y arriba.
-- Capas de física: 1 escenario, 2 jugador, 3 enemigos, 4 aliados (máscaras 1, 2, 4 y 8).
+- Capas de física: 1 escenario, 2 jugador, 3 enemigos, 4 aliados, 5 límites del mapa (máscaras 1, 2, 4, 8 y 16).
 - Las cadencias se cuentan con `delta` en `_physics_process`, no con el reloj del sistema, para que las pruebas puedan ir aceleradas.
 - Acciones de entrada en `project.godot`.
 - Prefiere composición (nodos y componentes) a jerarquías de clases, y tipado estático en GDScript.

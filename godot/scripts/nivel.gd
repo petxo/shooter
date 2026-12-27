@@ -33,16 +33,17 @@ func _al_caer_enemigo() -> void:
 	objetivo_cumplido = enemigos_en_pie() == 0
 
 
-## Se calcula al empezar para que mover cubos en el editor no obligue a regenerar la navegación.
-## Usa las medidas de los cubos y no escenario.bake_navigation_mesh(): al abrir el juego, los nodos
-## CSG aún no han construido su geometría y saldría vacía. Tampoco vale esperar unos fotogramas,
-## porque el mapa de navegación ya habría arrancado sin ella.
+## Se calcula al empezar, a partir de las caras del terreno y de las cajas de los obstáculos, para
+## que mover piezas en el editor no obligue a regenerarla. Tiene que hacerse aquí, en _ready: si la
+## malla llega cuando el mapa de navegación ya ha arrancado, no se incorpora y nadie se mueve.
 func _calcular_navegacion() -> void:
 	var geometria := NavigationMeshSourceGeometryData3D.new()
-	for cubo: CSGBox3D in escenario.find_children("*", "CSGBox3D"):
-		var malla_cubo := BoxMesh.new()
-		malla_cubo.size = cubo.size
-		geometria.add_faces(malla_cubo.get_faces(), escenario.global_transform.affine_inverse() * cubo.global_transform)
+	var al_escenario := escenario.global_transform.affine_inverse()
+	for nodo in escenario.get_children():
+		if nodo is Terreno:
+			geometria.add_faces(nodo.caras(nodo.zona_juego.grow(1.0)), al_escenario * nodo.global_transform)
+		elif nodo is Obstaculo:
+			geometria.add_faces(nodo.caras_navegacion(), al_escenario)
 	var malla: NavigationMesh = escenario.navigation_mesh.duplicate()
 	NavigationServer3D.bake_from_source_geometry_data(malla, geometria)
 	escenario.navigation_mesh = malla

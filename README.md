@@ -4,7 +4,7 @@ Shooter en primera persona ambientado en un frente ficticio de 1918, hecho con *
 
 ## Estado actual
 
-Primer tramo jugable, hecho con cubos: movimiento, fusil de cerrojo con apuntado y recarga, una ametralladora y tres soldados enemigos que se cubren, un compañero que se cubre y atrae su fuego, objetivo e interfaz. No hay modelos ni animación; los sonidos son provisionales y se generan por código.
+Primer tramo jugable: terreno con cráteres, sacos, ruinas y alambradas generados por código, movimiento (también agachado), fusil de cerrojo con apuntado y recarga, una ametralladora y tres soldados enemigos que se cubren, un compañero que se cubre y atrae su fuego, objetivo e interfaz. Los personajes son cubos, sin animación; los sonidos son provisionales (los crea `herramientas/generar_sonidos.py`).
 
 ## Jugar
 
@@ -19,12 +19,14 @@ Primer tramo jugable, hecho con cubos: movimiento, fusil de cerrojo con apuntado
 | Apuntar | Clic derecho (mantener) |
 | Recargar | R |
 | Saltar | Espacio |
+| Agacharse | Ctrl izquierdo (mantener) |
 | Reiniciar | Intro |
 | Soltar el ratón | Esc (un clic lo recupera) |
 
 ## Carpetas
 
 - `godot/`: el juego.
+- `herramientas/`: generador de los sonidos provisionales y lanzador de las pruebas.
 - `docs/`: diseño de la misión.
 - `backup_unreal/`: versión anterior en Unreal Engine 5.8. Solo como referencia; se eliminará más adelante.
 

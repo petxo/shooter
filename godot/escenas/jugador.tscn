@@ -8,9 +8,10 @@
 radius = 0.42
 height = 1.76
 
-[node name="Jugador" type="CharacterBody3D" groups=["aliados"]]
+[node name="Jugador" type="CharacterBody3D" groups=["aliados", "apoyados"]]
+floor_snap_length = 0.35
 collision_layer = 2
-collision_mask = 5
+collision_mask = 21
 script = ExtResource("jugador")
 
 [node name="Colision" type="CollisionShape3D" parent="."]

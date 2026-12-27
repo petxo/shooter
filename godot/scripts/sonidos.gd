@@ -1,46 +1,34 @@
 class_name Sonidos
-## Sonidos provisionales generados por código, hasta tener grabaciones.
+## Catálogo de sonidos y su reproducción en un punto del mundo. Los .wav son provisionales: los
+## genera herramientas/generar_sonidos.py y se pueden sustituir por grabaciones del mismo nombre.
 
-const FRECUENCIA_MUESTREO := 44100
-
-
-## Ruido blanco que se desvanece muy rápido.
-static func disparo() -> AudioStreamWAV:
-	return _generar(0.18, func(_t: float, progreso: float) -> float:
-		return randf_range(-1.0, 1.0) * exp(-progreso * 8.0) * 0.7)
-
-
-## Tono agudo corto que confirma un impacto en el enemigo.
-static func metal() -> AudioStreamWAV:
-	return _generar(0.25, func(t: float, progreso: float) -> float:
-		return sin(TAU * 1000.0 * t) * exp(-progreso * 6.0) * 0.5)
+const DISPARO_FUSIL := preload("res://sonidos/disparo_fusil.wav")
+const DISPARO_AMETRALLADORA := preload("res://sonidos/disparo_ametralladora.wav")
+const EXPLOSION_CERCANA := preload("res://sonidos/explosion_cercana.wav")
+const EXPLOSION_LEJANA := preload("res://sonidos/explosion_lejana.wav")
+const IMPACTO_TIERRA := preload("res://sonidos/impacto_tierra.wav")
+const IMPACTO_CUERPO := preload("res://sonidos/impacto_cuerpo.wav")
+const IMPACTO_METAL := preload("res://sonidos/impacto_metal.wav")
+const SILBIDO_BALA := preload("res://sonidos/silbido_bala.wav")
+const CERROJO_ABRIR := preload("res://sonidos/cerrojo_abrir.wav")
+const CERROJO_CERRAR := preload("res://sonidos/cerrojo_cerrar.wav")
 
 
-## Golpe metálico seco, para el cerrojo.
-static func clic(tono: float) -> AudioStreamWAV:
-	return _generar(0.06, func(t: float, progreso: float) -> float:
-		return (sin(TAU * tono * t) * 0.5 + randf_range(-0.5, 0.5)) * exp(-progreso * 7.0) * 0.4)
-
-
-static func reproducir(mundo: Node, sonido: AudioStream, punto: Vector3) -> void:
+## Varía un poco el tono en cada reproducción para que los sonidos repetidos no suenen idénticos.
+static func reproducir(mundo: Node, sonido: AudioStream, punto: Vector3, volumen_db := 0.0) -> void:
 	var altavoz := AudioStreamPlayer3D.new()
 	altavoz.stream = sonido
-	altavoz.unit_size = 20.0
+	altavoz.unit_size = 14.0
+	altavoz.volume_db = volumen_db
+	altavoz.pitch_scale = randf_range(0.94, 1.06)
 	altavoz.finished.connect(altavoz.queue_free)
 	mundo.add_child(altavoz)
 	altavoz.global_position = punto
 	altavoz.play()
 
 
-static func _generar(duracion: float, onda: Callable) -> AudioStreamWAV:
-	var total := int(duracion * FRECUENCIA_MUESTREO)
-	var datos := PackedByteArray()
-	datos.resize(total * 2)
-	for i in total:
-		var valor: float = onda.call(float(i) / FRECUENCIA_MUESTREO, float(i) / total)
-		datos.encode_s16(i * 2, int(clampf(valor, -1.0, 1.0) * 32767.0))
-	var sonido := AudioStreamWAV.new()
-	sonido.format = AudioStreamWAV.FORMAT_16_BITS
-	sonido.mix_rate = FRECUENCIA_MUESTREO
-	sonido.data = datos
-	return sonido
+## Bala que pasa cerca del jugador: suena en el punto de la trayectoria más próximo a su cabeza.
+static func silbido(mundo: Node, desde: Vector3, hasta: Vector3, oyente: Vector3) -> void:
+	var punto := Geometry3D.get_closest_point_to_segment(oyente, desde, hasta)
+	if punto.distance_to(oyente) < 3.0:
+		reproducir(mundo, SILBIDO_BALA, punto)

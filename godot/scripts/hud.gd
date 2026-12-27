@@ -3,7 +3,7 @@ extends Control
 
 const DURACION_DANO := 0.15
 const DURACION_IMPACTO := 0.3
-const CONTROLES := "WASD mover | Clic izq. disparar | Clic der. apuntar | R recargar | Espacio saltar | Intro reiniciar | Esc soltar ratón"
+const CONTROLES := "WASD mover | Clic izq. disparar | Clic der. apuntar | R recargar | Ctrl agacharse | Espacio saltar | Intro reiniciar | Esc soltar ratón"
 
 @export var nivel: Nivel
 @export var jugador: Jugador
