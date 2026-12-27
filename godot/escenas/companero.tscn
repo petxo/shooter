@@ -4,9 +4,6 @@
 [ext_resource type="Script" path="res://scripts/companero.gd" id="script"]
 [ext_resource type="Resource" path="res://datos/fusil_cerrojo.tres" id="arma"]
 
-[sub_resource type="StandardMaterial3D" id="uniforme"]
-albedo_color = Color(0.2, 0.33, 0.55, 1)
-
 [node name="Companero" groups=["aliados"] instance=ExtResource("base")]
 collision_layer = 8
 script = ExtResource("script")
@@ -16,8 +13,9 @@ segundos_apuntar = 0.3
 punteria = 0.0
 recuperacion_por_segundo = 10.0
 
-[node name="Cuerpo" parent="."]
-material_override = SubResource("uniforme")
+[node name="Figura" parent="."]
+tela = Color(0.4, 0.49, 0.62, 1)
+casco = 0
 
 [node name="Salud" parent="."]
 minima = 1

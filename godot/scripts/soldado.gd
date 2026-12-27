@@ -15,6 +15,7 @@ const ALTURA_CABEZA := 1.4
 const ALTURA_CUERPO := 1.7
 ## Fracción de la altura que conserva al agacharse.
 const ESCALA_AGACHADO := 0.6
+const SEGUNDOS_CAIDO := 10.0
 const SEGUNDOS_ENTRE_DECISIONES := 0.25
 
 @export var arma: Arma
@@ -63,16 +64,14 @@ var _gravedad: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 @onready var salud: Salud = $Salud
 @onready var _agente: NavigationAgent3D = $Agente
 @onready var _boca: Marker3D = $Boca
-@onready var _fusil: Node3D = $Fusil
-@onready var _cuerpo: Node3D = $Cuerpo
-@onready var _cabeza: Node3D = $Cabeza
+@onready var _figura: Figura = $Figura
 @onready var _colision: CollisionShape3D = $Colision
-@onready var _altura_cabeza: float = _cabeza.position.y
-@onready var _altura_fusil: float = _fusil.position.y
+@onready var _altura_boca: float = _boca.position.y
 
 
 func _ready() -> void:
 	salud.agotada.connect(_caer)
+	salud.herido.connect(_figura.encajar_golpe)
 
 
 func _physics_process(delta: float) -> void:
@@ -276,6 +275,7 @@ func _disparar() -> void:
 		if _rival is Jugador:
 			Sonidos.silbido(get_parent(), origen, fin, _rival.camara.global_position)
 	Efectos.trazadora(get_parent(), origen, fin, Color(1.0, 0.9, 0.6), 0.015)
+	_figura.disparar()
 	Efectos.disparo(get_parent(), origen, origen.direction_to(fin))
 	Sonidos.reproducir(get_parent(), Sonidos.DISPARO_FUSIL, origen)
 	_rival.llamar_atencion(self)
@@ -294,11 +294,9 @@ func _caer() -> void:
 	set_physics_process(false)
 	collision_layer = 0
 	collision_mask = 0
-	var caida := create_tween()
-	caida.tween_property(self, "rotation:x", PI / 2, 0.4).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	caida.parallel().tween_property(self, "position:y", position.y + 0.25, 0.4)
-	caida.tween_interval(10.0)
-	caida.tween_callback(queue_free)
+	_figura.velocidad = Vector3.ZERO
+	_figura.caer()
+	get_tree().create_timer(SEGUNDOS_CAIDO, false, true).timeout.connect(queue_free)
 
 
 # --- Movimiento ---
@@ -312,11 +310,7 @@ func _ajustar_postura(delta: float) -> void:
 	_postura = move_toward(_postura, 1.0 if agachado else 0.0, delta * 5.0)
 
 	var escala := _escala()
-	_cuerpo.scale.y = escala
-	_cuerpo.position.y = 0.7 * escala
-	_cabeza.position.y = _altura_cabeza - ALTURA_CUERPO * (1.0 - escala)
-	_fusil.position.y = _altura_fusil * escala
-	_boca.position.y = _altura_fusil * escala
+	_boca.position.y = _altura_boca * escala
 	_colision.shape.height = ALTURA_CUERPO * escala
 	_colision.position.y = ALTURA_CUERPO * escala * 0.5
 
@@ -346,7 +340,9 @@ func _mover(delta: float) -> void:
 	if mirada.length_squared() > 0.01:
 		rotation.y = lerp_angle(rotation.y, atan2(-mirada.x, -mirada.z), minf(1.0, 12.0 * delta))
 	# El fusil bajo o en alto avisa de si va a disparar.
-	_fusil.rotation.x = move_toward(_fusil.rotation.x, 0.0 if encarado else -0.8, 4.0 * delta)
+	_figura.apuntado = move_toward(_figura.apuntado, 1.0 if encarado else 0.0, 4.0 * delta)
+	_figura.postura = _postura
+	_figura.velocidad = velocity
 
 
 # --- A concretar por cada bando ---

@@ -90,7 +90,9 @@ func _probar_basico() -> void:
 	jugador.disparar()
 	await _esperar(0.1)
 	_comprobar(_nivel.objetivo_cumplido, "dos impactos cumplen el objetivo")
-	_comprobar(not is_instance_valid(_nivel.ametralladora), "la ametralladora desaparece")
+	_comprobar(not is_instance_valid(_nivel.ametralladora) and _nivel.has_node("Figura"),
+		"la posición queda fuera de combate y su arma sigue ahí")
+	await _esperar(0.8)
 	await _captura("4_objetivo")
 
 	await _cargar()
@@ -195,6 +197,9 @@ func _probar_soldados() -> void:
 	jugador.disparar()
 	_comprobar(not derecho.salud.esta_vivo() and _nivel.objetivo_cumplido, "cae y se cumple el objetivo")
 	await _esperar(0.6)
+	await _esperar(0.4)
+	var cabeza: Node3D = derecho.get_node("Figura")._piezas.cabeza
+	_comprobar(cabeza.global_position.y - derecho.global_position.y < 0.6, "el soldado abatido queda tendido")
 	await _captura("9_soldado_caido")
 
 	await _cargar()

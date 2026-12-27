@@ -23,15 +23,19 @@ var _ultimo_punto := Vector3.ZERO
 
 @onready var salud: Salud = $Salud
 @onready var _boca: Marker3D = $Boca
+@onready var _figura: Figura = $Figura
 @onready var _espera := espera_inicial
 
 
 func _ready() -> void:
-	salud.agotada.connect(queue_free)
+	_figura.apuntado = 0.3
+	_figura.postura = 0.08
+	salud.agotada.connect(_caer)
 
 
 func _physics_process(delta: float) -> void:
 	_atencion = maxf(0.0, _atencion - delta)
+	_girar(delta)
 	_espera -= delta
 	if _espera <= 0.0:
 		_espera += segundos_entre_disparos
@@ -55,6 +59,20 @@ func llamar_atencion(quien: Node3D) -> void:
 func ve_a(objetivo: Node3D) -> bool:
 	var destino: Vector3 = objetivo.punto_apuntado()
 	return posicion_boca().distance_to(destino) <= alcance and Vision.libre(self, posicion_boca(), destino)
+
+
+func _girar(delta: float) -> void:
+	if _ultimo_punto == Vector3.ZERO:
+		return
+	var hacia := _ultimo_punto - global_position
+	_figura.global_rotation.y = lerp_angle(_figura.global_rotation.y, atan2(-hacia.x, -hacia.z), minf(1.0, 8.0 * delta))
+
+
+## El tirador cae y el arma se queda; la posición deja de existir para el juego.
+func _caer() -> void:
+	_figura.reparent(get_parent())
+	_figura.caer()
+	queue_free()
 
 
 func _aliado_visible() -> Node3D:
@@ -96,6 +114,9 @@ func _disparar() -> void:
 			Efectos.impacto_escenario(get_parent(), impacto)
 		if objetivo is Jugador:
 			Sonidos.silbido(get_parent(), origen, fin, objetivo.camara.global_position)
+	# La línea de tiro sale del centro; lo que se ve, de la boca del arma.
+	origen = _figura.boca()
+	_figura.disparar()
 	Efectos.trazadora(get_parent(), origen, fin, Color(1.0, 0.55, 0.15), 0.03)
 	Efectos.disparo(get_parent(), origen, origen.direction_to(fin))
 	Sonidos.reproducir(get_parent(), Sonidos.DISPARO_AMETRALLADORA, origen)

@@ -4,7 +4,7 @@ Shooter en primera persona ambientado en un frente ficticio de 1918, hecho con *
 
 ## Estado actual
 
-Primer tramo jugable: terreno con cráteres, sacos, ruinas y alambradas generados por código, movimiento (también agachado), fusil de cerrojo con apuntado y recarga, una ametralladora y tres soldados enemigos que se cubren, un compañero que se cubre y atrae su fuego, objetivo e interfaz. Los personajes son cubos, sin animación; los sonidos son provisionales (los crea `herramientas/generar_sonidos.py`).
+Primer tramo jugable: terreno con cráteres, sacos, ruinas y alambradas generados por código, movimiento (también agachado), fusil de cerrojo con apuntado y recarga, una ametralladora y tres soldados enemigos que se cubren, un compañero que se cubre y atrae su fuego, objetivo e interfaz. Los soldados son figuras low-poly animadas por código; los sonidos son provisionales (los crea `herramientas/generar_sonidos.py`).
 
 ## Jugar
 

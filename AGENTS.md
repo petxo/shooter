@@ -41,6 +41,8 @@ Las sensaciones de juego (peso del fusil, ritmo, tensión) solo las puede valida
 - `scripts/soldado.gd` + `escenas/soldado.tscn`: base común de los soldados. Máquina de estados (sin cobertura, ir a cobertura, cubierto, asomado) con `NavigationAgent3D`; elige rival y cobertura cada 0,25 s. Los bandos heredan la escena y concretan los métodos del final del script:
   - `scripts/companero.gd`: sigue al jugador y atrae el fuego. No hiere (`punteria = 0`) ni puede morir (`Salud.minima = 1`).
   - `scripts/soldado_enemigo.gd`: defiende un radio alrededor de donde se coloca en `nivel.tscn`, bajo `Soldados`.
+- `scripts/figura.gd`: cuerpo visible de soldados y tirador, animado por código (marcha, agacharse, apuntar, cerrojo, caída) y sin esqueleto. Es solo visual: quien la lleva le escribe `velocidad`, `postura` y `apuntado`, y llama a `disparar()`, `encajar_golpe()` y `caer()`. Colisión, puntería y visión siguen en `soldado.gd` y `ametralladora.gd`; si cambian las alturas de uno, revisar el otro. Uniforme y casco se eligen en la escena de cada bando.
+- `scripts/piezas_soldado.gd`: mallas del cuerpo, cascos y armas, hechas apilando anillos.
 - Todo combatiente (soldados, ametralladora, jugador) está en el grupo de su bando, tiene la propiedad `salud` y ofrece `punto_apuntado()`, `posicion_boca()` y `llamar_atencion()`. Un tipo nuevo de combatiente debe cumplirlo.
 - `scripts/punto_cobertura.gd`: sitio donde esconderse, válido para ambos bandos. Los crean obstáculos y cráteres. Con `baja`, los soldados se agachan y se levantan para disparar.
 - `scripts/vision.gd`: líneas de tiro contra el escenario.
