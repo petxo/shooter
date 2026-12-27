@@ -4,7 +4,7 @@ Shooter en primera persona ambientado en un frente ficticio de 1918, hecho con *
 
 ## Estado actual
 
-Primer tramo jugable, hecho con cubos: movimiento, fusil de cerrojo, una ametralladora enemiga, un compañero que se cubre y atrae su fuego, objetivo e interfaz. No hay modelos ni animación; los sonidos son provisionales y se generan por código.
+Primer tramo jugable, hecho con cubos: movimiento, fusil de cerrojo con apuntado y recarga, una ametralladora y tres soldados enemigos que se cubren, un compañero que se cubre y atrae su fuego, objetivo e interfaz. No hay modelos ni animación; los sonidos son provisionales y se generan por código.
 
 ## Jugar
 
@@ -16,8 +16,10 @@ Primer tramo jugable, hecho con cubos: movimiento, fusil de cerrojo, una ametral
 | Moverse | W, A, S, D |
 | Mirar | Ratón |
 | Disparar | Clic izquierdo |
+| Apuntar | Clic derecho (mantener) |
+| Recargar | R |
 | Saltar | Espacio |
-| Reiniciar | R |
+| Reiniciar | Intro |
 | Soltar el ratón | Esc (un clic lo recupera) |
 
 ## Carpetas
@@ -28,4 +30,4 @@ Primer tramo jugable, hecho con cubos: movimiento, fusil de cerrojo, una ametral
 
 ## Siguiente hito
 
-Ajustar movimiento, disparo y ritmo jugando. Después, añadir enemigos que se cubran.
+Ajustar la dificultad y las sensaciones del fusil jugando.

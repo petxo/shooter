@@ -4,6 +4,7 @@ extends SceneTree
 ## Con ventana (sin --headless) y «-- --capturas» guarda además imágenes en capturas/.
 
 var _fallos := 0
+var _ficha_fusil: Arma = load("res://datos/fusil_cerrojo.tres")
 var _nivel: Nivel
 var _capturar := "--capturas" in OS.get_cmdline_user_args()
 
@@ -13,7 +14,9 @@ func _initialize() -> void:
 
 
 func _ejecutar() -> void:
-	await _cargar()
+	# Las pruebas necesitan disparos exactos; la dispersión se comprueba aparte.
+	_ficha_fusil.dispersion_cadera = 0.0
+	_cargar_como_el_juego()
 	var jugador := _nivel.jugador
 	await _esperar(0.5)
 	_comprobar(jugador.is_on_floor(), "el jugador empieza apoyado en el suelo")
@@ -36,6 +39,7 @@ func _ejecutar() -> void:
 	_comprobar(jugador.position.z < -3.5 and absf(jugador.position.x) < 0.01, "W avanza hacia -Z")
 	# El resto comprueba al jugador solo; el compañero tiene su propia prueba.
 	companero.queue_free()
+	_quitar_soldados()
 	await _esperar(0.5)
 	Input.action_press("saltar")
 	await _esperar(0.2)
@@ -72,6 +76,7 @@ func _ejecutar() -> void:
 	await _cargar()
 	jugador = _nivel.jugador
 	_nivel.get_node("Companero").queue_free()
+	_quitar_soldados()
 	jugador.position = Vector3(5, 0, -14)
 	await _esperar(60.0 if not _capturar else 30.0)
 	_comprobar(not jugador.salud.esta_vivo(), "el fuego continuado abate al jugador")
@@ -83,6 +88,8 @@ func _ejecutar() -> void:
 	await _captura("5_abatido")
 
 	await _probar_companero()
+	await _probar_soldados()
+	await _probar_fusil()
 	if _capturar:
 		await _probar_raton()
 
@@ -92,7 +99,7 @@ func _ejecutar() -> void:
 	Input.parse_input_event(reinicio)
 	await _esperar(0.5)
 	_nivel = current_scene as Nivel
-	_comprobar(_nivel != null and _nivel.jugador.salud.actual == 100, "R reinicia la partida")
+	_comprobar(_nivel != null and _nivel.jugador.salud.actual == 100, "Intro reinicia la partida")
 
 	print("RESULTADO: %s" % ("todo correcto" if _fallos == 0 else "%d fallos" % _fallos))
 	quit(mini(_fallos, 1))
@@ -102,6 +109,7 @@ func _probar_companero() -> void:
 	await _cargar()
 	var companero: Companero = _nivel.get_node("Companero")
 	var nido := _nivel.ametralladora
+	_quitar_soldados()
 	_nivel.jugador.position = Vector3(0, 0, -5)
 	var cubierto := await _hasta(func() -> bool: return companero.estado == Companero.Estado.CUBIERTO, 6.0)
 	_comprobar(cubierto and not nido.ve_a(companero), "el compañero llega a una cobertura que lo oculta")
@@ -120,14 +128,123 @@ func _probar_companero() -> void:
 	# El jugador ocupa su cobertura: tiene que irse a otra.
 	var anterior := companero._cobertura
 	_nivel.jugador.position = anterior.global_position
-	await _esperar(0.2)
-	_comprobar(companero._cobertura != null and companero._cobertura != anterior, "cede la cobertura al jugador")
+	# Los soldados deciden cada 0,25 s: hay que darles más de una ocasión.
+	var cede := await _hasta(func() -> bool:
+		return companero._cobertura != null and companero._cobertura != anterior, 0.6)
+	_comprobar(cede, "cede la cobertura al jugador")
 
 	nido.salud.recibir_dano(100)
 	_nivel.jugador.position = Vector3(5, 0, -24)
 	await _esperar(9.0)
 	_comprobar(companero.global_position.distance_to(_nivel.jugador.global_position) < 6.0,
 		"sin enemigos, rodea los obstáculos y sigue al jugador")
+
+
+func _probar_soldados() -> void:
+	await _cargar()
+	var jugador := _nivel.jugador
+	var soldados := _nivel.get_node("Soldados").get_children()
+	_nivel.get_node("Companero").queue_free()
+	await _esperar(1.0)
+	_comprobar(soldados.all(func(s: Soldado) -> bool: return s.estado == Soldado.Estado.CUBIERTO and not s.ve_a(jugador)),
+		"los soldados empiezan a cubierto")
+	var derecho: SoldadoEnemigo = soldados[1]
+
+	# Se deja solo al soldado de la derecha, sin la ametralladora.
+	soldados[0].queue_free()
+	soldados[2].queue_free()
+	_nivel.ametralladora.salud.recibir_dano(100)
+	_comprobar(not _nivel.objetivo_cumplido, "sin ametralladora aún queda despejar la posición")
+	jugador.position = Vector3(5, 0, -14)
+	var asomado := await _hasta(func() -> bool: return derecho.estado == Soldado.Estado.ASOMADO, 8.0)
+	_comprobar(asomado, "el soldado se asoma cuando tiene al jugador a tiro")
+	var salud_antes := jugador.salud.actual
+	await _esperar(0.7)
+	_comprobar(jugador.salud.actual == salud_antes, "apunta antes de disparar")
+	await _captura("8_soldado_asomado")
+	var herido := await _hasta(func() -> bool: return jugador.salud.actual < 100, 30.0)
+	_comprobar(herido, "el soldado hiere al jugador al descubierto")
+
+	var anterior := derecho._cobertura
+	jugador.position = Vector3(11, 0, -24.5)
+	var cambia := await _hasta(func() -> bool: return derecho._cobertura != anterior, 1.0)
+	_comprobar(cambia, "si lo flanquean, deja su cobertura")
+
+	jugador.salud.curar(100)
+	derecho.set_physics_process(false)
+	derecho.global_position = Vector3(6.5, 0, -25)
+	jugador.position = Vector3(6.5, 0, -33)
+	jugador.position.x = 9.5
+	await _esperar(1.3)
+	_apuntar(derecho.global_position + Vector3.UP * 0.9)
+	await _esperar(0.1)
+	jugador.disparar()
+	_comprobar(derecho.salud.actual == 50, "un disparo al cuerpo deja al soldado a la mitad")
+	await _esperar(1.3)
+	_apuntar(derecho.global_position + Vector3.UP * 1.55)
+	jugador.disparar()
+	_comprobar(not derecho.salud.esta_vivo() and _nivel.objetivo_cumplido, "cae y se cumple el objetivo")
+	await _esperar(0.6)
+	await _captura("9_soldado_caido")
+
+	await _cargar()
+	var otro: SoldadoEnemigo = _nivel.get_node("Soldados/Derecho")
+	otro.set_physics_process(false)
+	_nivel.jugador.position = otro.global_position + Vector3(0, 0, -4)
+	_apuntar(otro.global_position + Vector3.UP * 1.55)
+	await _esperar(0.1)
+	_apuntar(otro.global_position + Vector3.UP * 1.55)
+	_nivel.jugador.disparar()
+	_comprobar(not otro.salud.esta_vivo(), "un disparo a la cabeza lo abate")
+
+
+func _probar_fusil() -> void:
+	await _cargar()
+	_quitar_soldados()
+	var jugador := _nivel.jugador
+	var fusil := jugador.fusil
+	fusil.arma.dispersion_cadera = 2.0
+	await _esperar(0.3)
+	await _captura("10_fusil_cadera")
+	_comprobar(fusil.dispersion() > 1.9, "desde la cadera la bala se desvía")
+	Input.action_press("apuntar")
+	await _esperar(0.4)
+	_comprobar(fusil.apuntado == 1.0 and fusil.dispersion() < 0.1 and jugador.camara.fov < 39.0,
+		"apuntar alinea la mira, acerca la vista y da precisión")
+	await _captura("11_fusil_apuntado")
+	jugador.disparar()
+	await _esperar(0.6)
+	_comprobar(fusil.estado == Fusil.Estado.CERROJO and fusil._cerrojo.position.z > 0.05, "tras disparar acciona el cerrojo")
+	await _captura("12_fusil_cerrojo")
+	await _esperar(0.7)
+	_comprobar(fusil.estado == Fusil.Estado.LISTO and fusil.municion == 4, "queda listo con un cartucho menos")
+
+	fusil.recargar()
+	await _esperar(0.3)
+	_comprobar(fusil.apuntado < 1.0 and not jugador.disparar(), "recargando no apunta ni dispara")
+	await _esperar(0.9)
+	await _captura("13_fusil_recarga")
+	await _esperar(1.6)
+	Input.action_release("apuntar")
+	_comprobar(fusil.municion == 5 and fusil.reserva == 39, "la recarga repone solo lo gastado")
+	_comprobar(not fusil.recargar(), "lleno no recarga")
+
+	for i in 5:
+		jugador.disparar()
+		await _esperar(1.3)
+	_comprobar(fusil.estado == Fusil.Estado.RECARGA, "al vaciarse recarga solo")
+	await _esperar(2.8)
+	_comprobar(fusil.municion == 5 and fusil.reserva == 34, "vuelve a tener cinco cartuchos")
+	fusil.municion = 0
+	fusil.reserva = 0
+	_comprobar(not jugador.disparar() and fusil.estado == Fusil.Estado.LISTO, "sin munición no dispara ni recarga")
+	fusil.arma.dispersion_cadera = 0.0
+
+
+## Quita a los soldados enemigos en las pruebas que tratan solo de la ametralladora.
+func _quitar_soldados() -> void:
+	for soldado in _nivel.get_node("Soldados").get_children():
+		soldado.queue_free()
 
 
 func _hasta(condicion: Callable, segundos_maximos: float) -> bool:
@@ -152,13 +269,21 @@ func _probar_raton() -> void:
 	clic.pressed = true
 	Input.parse_input_event(clic)
 	await _esperar(0.1)
-	_comprobar(_nivel.jugador.fraccion_cerrojo() < 1.0, "el clic izquierdo dispara")
+	_comprobar(_nivel.jugador.fusil.municion == 4, "el clic izquierdo dispara")
 
 
 func _cargar() -> void:
 	change_scene_to_file("res://escenas/nivel.tscn")
 	await scene_changed
 	_nivel = current_scene as Nivel
+
+
+## Al abrir el juego, el nivel se carga antes del primer fotograma y no con change_scene_to_file.
+## Con esa diferencia, la navegación llegó a salir vacía sin que las pruebas lo notaran.
+func _cargar_como_el_juego() -> void:
+	_nivel = load("res://escenas/nivel.tscn").instantiate()
+	root.add_child(_nivel)
+	current_scene = _nivel
 
 
 func _esperar(segundos: float) -> void:

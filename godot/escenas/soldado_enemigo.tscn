@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://escenas/soldado.tscn" id="base"]
+[ext_resource type="Script" path="res://scripts/soldado_enemigo.gd" id="script"]
+[ext_resource type="Resource" path="res://datos/fusil_enemigo.tres" id="arma"]
+
+[sub_resource type="StandardMaterial3D" id="uniforme"]
+albedo_color = Color(0.42, 0.4, 0.3, 1)
+
+[node name="SoldadoEnemigo" groups=["enemigos"] instance=ExtResource("base")]
+collision_layer = 4
+script = ExtResource("script")
+arma = ExtResource("arma")
+grupo_rival = "aliados"
+
+[node name="Cuerpo" parent="."]
+material_override = SubResource("uniforme")
+

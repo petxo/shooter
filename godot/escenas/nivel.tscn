@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/punto_cobertura.gd" id="cobertura"]
 [ext_resource type="PackedScene" path="res://escenas/jugador.tscn" id="jugador"]
 [ext_resource type="PackedScene" path="res://escenas/ametralladora.tscn" id="ametralladora"]
+[ext_resource type="PackedScene" path="res://escenas/soldado_enemigo.tscn" id="soldado"]
 [ext_resource type="PackedScene" path="res://escenas/companero.tscn" id="companero"]
 
 [sub_resource type="StandardMaterial3D" id="tierra"]
@@ -57,9 +58,9 @@ shadow_enabled = true
 navigation_mesh = SubResource("navegacion")
 
 [node name="Suelo" type="CSGBox3D" parent="Escenario"]
-position = Vector3(0, -0.5, -12.5)
+position = Vector3(0, -0.5, -17.5)
 use_collision = true
-size = Vector3(24, 1, 30)
+size = Vector3(28, 1, 40)
 material = SubResource("tierra")
 
 [node name="CoberturaIzquierda" type="CSGBox3D" parent="Escenario"]
@@ -89,13 +90,31 @@ material = SubResource("sacos")
 [node name="FlancoIzquierdo" type="CSGBox3D" parent="Escenario"]
 position = Vector3(-6.5, 1, -21.5)
 use_collision = true
-size = Vector3(1, 2, 0.8)
+size = Vector3(2, 2, 0.8)
 material = SubResource("madera")
 
 [node name="FlancoDerecho" type="CSGBox3D" parent="Escenario"]
 position = Vector3(6.5, 1, -21.5)
 use_collision = true
-size = Vector3(1, 2, 0.8)
+size = Vector3(2, 2, 0.8)
+material = SubResource("madera")
+
+[node name="RetaguardiaCentro" type="CSGBox3D" parent="Escenario"]
+position = Vector3(0, 1, -27)
+use_collision = true
+size = Vector3(2, 2, 0.8)
+material = SubResource("madera")
+
+[node name="RetaguardiaIzquierda" type="CSGBox3D" parent="Escenario"]
+position = Vector3(-6, 1, -30)
+use_collision = true
+size = Vector3(2, 2, 0.8)
+material = SubResource("madera")
+
+[node name="RetaguardiaDerecha" type="CSGBox3D" parent="Escenario"]
+position = Vector3(6, 1, -30)
+use_collision = true
+size = Vector3(2, 2, 0.8)
 material = SubResource("madera")
 
 [node name="Coberturas" type="Node3D" parent="."]
@@ -105,8 +124,18 @@ position = Vector3(-5, 0, -10.3)
 script = ExtResource("cobertura")
 asomarse = Vector3(1.75, 0, 0)
 
+[node name="IzquierdaDetras" type="Marker3D" parent="Coberturas"]
+position = Vector3(-5, 0, -12.7)
+script = ExtResource("cobertura")
+asomarse = Vector3(1.75, 0, 0)
+
 [node name="Derecha" type="Marker3D" parent="Coberturas"]
 position = Vector3(5, 0, -10.3)
+script = ExtResource("cobertura")
+asomarse = Vector3(-1.75, 0, 0)
+
+[node name="DerechaDetras" type="Marker3D" parent="Coberturas"]
+position = Vector3(5, 0, -12.7)
 script = ExtResource("cobertura")
 asomarse = Vector3(-1.75, 0, 0)
 
@@ -114,6 +143,56 @@ asomarse = Vector3(-1.75, 0, 0)
 position = Vector3(0, 0, -14.2)
 script = ExtResource("cobertura")
 asomarse = Vector3(2.1, 0, 0)
+
+[node name="FlancoIzquierdo" type="Marker3D" parent="Coberturas"]
+position = Vector3(-6.5, 0, -20.3)
+script = ExtResource("cobertura")
+asomarse = Vector3(1.75, 0, 0)
+
+[node name="FlancoIzquierdoDetras" type="Marker3D" parent="Coberturas"]
+position = Vector3(-6.5, 0, -22.7)
+script = ExtResource("cobertura")
+asomarse = Vector3(1.75, 0, 0)
+
+[node name="FlancoDerecho" type="Marker3D" parent="Coberturas"]
+position = Vector3(6.5, 0, -20.3)
+script = ExtResource("cobertura")
+asomarse = Vector3(-1.75, 0, 0)
+
+[node name="FlancoDerechoDetras" type="Marker3D" parent="Coberturas"]
+position = Vector3(6.5, 0, -22.7)
+script = ExtResource("cobertura")
+asomarse = Vector3(-1.75, 0, 0)
+
+[node name="RetaguardiaCentro" type="Marker3D" parent="Coberturas"]
+position = Vector3(0, 0, -25.8)
+script = ExtResource("cobertura")
+asomarse = Vector3(1.75, 0, 0)
+
+[node name="RetaguardiaCentroDetras" type="Marker3D" parent="Coberturas"]
+position = Vector3(0, 0, -28.2)
+script = ExtResource("cobertura")
+asomarse = Vector3(1.75, 0, 0)
+
+[node name="RetaguardiaIzquierda" type="Marker3D" parent="Coberturas"]
+position = Vector3(-6, 0, -28.8)
+script = ExtResource("cobertura")
+asomarse = Vector3(1.75, 0, 0)
+
+[node name="RetaguardiaIzquierdaDetras" type="Marker3D" parent="Coberturas"]
+position = Vector3(-6, 0, -31.2)
+script = ExtResource("cobertura")
+asomarse = Vector3(1.75, 0, 0)
+
+[node name="RetaguardiaDerecha" type="Marker3D" parent="Coberturas"]
+position = Vector3(6, 0, -28.8)
+script = ExtResource("cobertura")
+asomarse = Vector3(-1.75, 0, 0)
+
+[node name="RetaguardiaDerechaDetras" type="Marker3D" parent="Coberturas"]
+position = Vector3(6, 0, -31.2)
+script = ExtResource("cobertura")
+asomarse = Vector3(-1.75, 0, 0)
 
 [node name="Jugador" parent="." instance=ExtResource("jugador")]
 
@@ -123,6 +202,17 @@ position = Vector3(0, 0.85, -19)
 [node name="Companero" parent="." node_paths=PackedStringArray("jugador") instance=ExtResource("companero")]
 position = Vector3(-2.5, 0, -3)
 jugador = NodePath("../Jugador")
+
+[node name="Soldados" type="Node3D" parent="."]
+
+[node name="Izquierdo" parent="Soldados" instance=ExtResource("soldado")]
+position = Vector3(-6.5, 0, -22.7)
+
+[node name="Derecho" parent="Soldados" instance=ExtResource("soldado")]
+position = Vector3(6.5, 0, -22.7)
+
+[node name="Retaguardia" parent="Soldados" instance=ExtResource("soldado")]
+position = Vector3(0, 0, -28.2)
 
 [node name="Interfaz" type="CanvasLayer" parent="."]
 

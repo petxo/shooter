@@ -1,25 +1,39 @@
 class_name PuntoCobertura
 extends Marker3D
-## Sitio donde un soldado puede esconderse. Se coloca a mano detrás de cada cobertura, a ras de suelo.
+## Sitio donde un soldado puede esconderse. Se coloca a mano junto a cada cobertura, a ras de suelo.
+## No pertenece a ningún bando: cada soldado comprueba si le protege de sus rivales.
 
 const GRUPO := "coberturas"
-const CAPA_ESCENARIO := 1
-const ALTURA_CUERPO := 1.43
+const DISTANCIA_MAXIMA_COBERTURA := 2.5
 
-## Desplazamiento desde el punto hasta el sitio al que asomarse para disparar.
+## Desplazamiento hasta el sitio al que asomarse para disparar. También se prueba el lado contrario.
 @export var asomarse := Vector3(1.75, 0.0, 0.0)
+
+## Soldado que lo está usando, para que dos no elijan el mismo.
+var ocupante: Node3D
 
 
 func _ready() -> void:
 	add_to_group(GRUPO)
 
 
-func posicion_asomado() -> Vector3:
-	return global_position + asomarse
+func libre_para(soldado: Node3D) -> bool:
+	return not is_instance_valid(ocupante) or ocupante == soldado
 
 
-## Indica si el escenario tapa este punto visto desde «origen».
+## Indica si la cobertura de este punto lo tapa visto desde «origen». No vale que lo tape un
+## obstáculo lejano: dejaría de hacerlo en cuanto el rival diera un paso.
 func protege_de(origen: Vector3) -> bool:
-	var destino := global_position + Vector3.UP * ALTURA_CUERPO
-	var consulta := PhysicsRayQueryParameters3D.create(origen, destino, CAPA_ESCENARIO)
-	return not get_world_3d().direct_space_state.intersect_ray(consulta).is_empty()
+	var cuerpo := global_position + Vector3.UP * Soldado.ALTURA_APUNTADO
+	var impacto := Vision.obstaculo(self, cuerpo, origen)
+	return not impacto.is_empty() and cuerpo.distance_to(impacto.position) <= DISTANCIA_MAXIMA_COBERTURA
+
+
+## Sitio al que asomarse para ver «objetivo», o INF si no se ve desde ningún lado.
+func asomo_hacia(objetivo: Vector3, alcance: float) -> Vector3:
+	for lado: Vector3 in [asomarse, -asomarse]:
+		var sitio := global_position + lado
+		var ojos := sitio + Vector3.UP * Soldado.ALTURA_APUNTADO
+		if ojos.distance_to(objetivo) <= alcance and Vision.libre(self, ojos, objetivo):
+			return sitio
+	return Vector3.INF

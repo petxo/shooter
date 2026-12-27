@@ -1,0 +1,193 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/fusil.gd" id="fusil"]
+[ext_resource type="Resource" path="res://datos/fusil_cerrojo.tres" id="arma"]
+
+[sub_resource type="StandardMaterial3D" id="madera"]
+albedo_color = Color(0.33, 0.2, 0.11, 1)
+metallic = 0
+roughness = 0.8
+use_z_clip_scale = true
+z_clip_scale = 0.2
+
+[sub_resource type="StandardMaterial3D" id="metal"]
+albedo_color = Color(0.2, 0.21, 0.23, 1)
+metallic = 0.6
+roughness = 0.45
+use_z_clip_scale = true
+z_clip_scale = 0.2
+
+[sub_resource type="StandardMaterial3D" id="laton"]
+albedo_color = Color(0.75, 0.58, 0.25, 1)
+metallic = 0.7
+roughness = 0.4
+use_z_clip_scale = true
+z_clip_scale = 0.2
+
+[sub_resource type="BoxMesh" id="malla_Cana"]
+material = SubResource("madera")
+size = Vector3(0.045, 0.05, 0.72)
+
+[sub_resource type="BoxMesh" id="malla_Culata"]
+material = SubResource("madera")
+size = Vector3(0.042, 0.1, 0.3)
+
+[sub_resource type="BoxMesh" id="malla_Receptor"]
+material = SubResource("metal")
+size = Vector3(0.036, 0.034, 0.22)
+
+[sub_resource type="BoxMesh" id="malla_Canon"]
+material = SubResource("metal")
+size = Vector3(0.02, 0.02, 0.6)
+
+[sub_resource type="BoxMesh" id="malla_AlzaIzquierda"]
+material = SubResource("metal")
+size = Vector3(0.005, 0.018, 0.008)
+
+[sub_resource type="BoxMesh" id="malla_AlzaDerecha"]
+material = SubResource("metal")
+size = Vector3(0.005, 0.018, 0.008)
+
+[sub_resource type="BoxMesh" id="malla_AlzaBase"]
+material = SubResource("metal")
+size = Vector3(0.03, 0.008, 0.03)
+
+[sub_resource type="BoxMesh" id="malla_PuntoMira"]
+material = SubResource("metal")
+size = Vector3(0.004, 0.02, 0.004)
+
+[sub_resource type="BoxMesh" id="malla_Cuerpo"]
+material = SubResource("metal")
+size = Vector3(0.018, 0.018, 0.12)
+
+[sub_resource type="BoxMesh" id="malla_Palanca"]
+material = SubResource("metal")
+size = Vector3(0.036, 0.008, 0.008)
+
+[sub_resource type="BoxMesh" id="malla_Pomo"]
+material = SubResource("metal")
+size = Vector3(0.014, 0.014, 0.014)
+
+[sub_resource type="BoxMesh" id="malla_Lamina"]
+material = SubResource("metal")
+size = Vector3(0.014, 0.07, 0.008)
+
+[sub_resource type="BoxMesh" id="malla_Cartucho1"]
+material = SubResource("laton")
+size = Vector3(0.009, 0.009, 0.07)
+
+[sub_resource type="BoxMesh" id="malla_Cartucho2"]
+material = SubResource("laton")
+size = Vector3(0.009, 0.009, 0.07)
+
+[sub_resource type="BoxMesh" id="malla_Cartucho3"]
+material = SubResource("laton")
+size = Vector3(0.009, 0.009, 0.07)
+
+[sub_resource type="BoxMesh" id="malla_Cartucho4"]
+material = SubResource("laton")
+size = Vector3(0.009, 0.009, 0.07)
+
+[sub_resource type="BoxMesh" id="malla_Cartucho5"]
+material = SubResource("laton")
+size = Vector3(0.009, 0.009, 0.07)
+
+[node name="Fusil" type="Node3D"]
+position = Vector3(0.15, -0.13, -0.4)
+script = ExtResource("fusil")
+arma = ExtResource("arma")
+
+[node name="Cerrojo" type="Node3D" parent="."]
+rotation_degrees = Vector3(0, 0, -25)
+
+[node name="Peine" type="Node3D" parent="."]
+visible = false
+
+[node name="Cana" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.062, -0.32)
+cast_shadow = 0
+mesh = SubResource("malla_Cana")
+
+[node name="Culata" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.105, 0.17)
+rotation_degrees = Vector3(-8, 0, 0)
+cast_shadow = 0
+mesh = SubResource("malla_Culata")
+
+[node name="Receptor" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.03, -0.02)
+cast_shadow = 0
+mesh = SubResource("malla_Receptor")
+
+[node name="Canon" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.028, -0.62)
+cast_shadow = 0
+mesh = SubResource("malla_Canon")
+
+[node name="AlzaIzquierda" type="MeshInstance3D" parent="."]
+position = Vector3(-0.009, -0.007, -0.16)
+cast_shadow = 0
+mesh = SubResource("malla_AlzaIzquierda")
+
+[node name="AlzaDerecha" type="MeshInstance3D" parent="."]
+position = Vector3(0.009, -0.007, -0.16)
+cast_shadow = 0
+mesh = SubResource("malla_AlzaDerecha")
+
+[node name="AlzaBase" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.016, -0.16)
+cast_shadow = 0
+mesh = SubResource("malla_AlzaBase")
+
+[node name="PuntoMira" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.01, -0.88)
+cast_shadow = 0
+mesh = SubResource("malla_PuntoMira")
+
+[node name="Cuerpo" type="MeshInstance3D" parent="Cerrojo"]
+position = Vector3(0, -0.018, 0.09)
+cast_shadow = 0
+mesh = SubResource("malla_Cuerpo")
+
+[node name="Palanca" type="MeshInstance3D" parent="Cerrojo"]
+position = Vector3(0.026, -0.018, 0.05)
+cast_shadow = 0
+mesh = SubResource("malla_Palanca")
+
+[node name="Pomo" type="MeshInstance3D" parent="Cerrojo"]
+position = Vector3(0.048, -0.018, 0.05)
+cast_shadow = 0
+mesh = SubResource("malla_Pomo")
+
+[node name="Lamina" type="MeshInstance3D" parent="Peine"]
+position = Vector3(0, 0.02, -0.03)
+cast_shadow = 0
+mesh = SubResource("malla_Lamina")
+
+[node name="Cartucho1" type="MeshInstance3D" parent="Peine"]
+position = Vector3(0, -0.004, -0.06)
+cast_shadow = 0
+mesh = SubResource("malla_Cartucho1")
+
+[node name="Cartucho2" type="MeshInstance3D" parent="Peine"]
+position = Vector3(0, 0.009, -0.06)
+cast_shadow = 0
+mesh = SubResource("malla_Cartucho2")
+
+[node name="Cartucho3" type="MeshInstance3D" parent="Peine"]
+position = Vector3(0, 0.022, -0.06)
+cast_shadow = 0
+mesh = SubResource("malla_Cartucho3")
+
+[node name="Cartucho4" type="MeshInstance3D" parent="Peine"]
+position = Vector3(0, 0.035, -0.06)
+cast_shadow = 0
+mesh = SubResource("malla_Cartucho4")
+
+[node name="Cartucho5" type="MeshInstance3D" parent="Peine"]
+position = Vector3(0, 0.048, -0.06)
+cast_shadow = 0
+mesh = SubResource("malla_Cartucho5")
+
+[node name="Boca" type="Marker3D" parent="."]
+position = Vector3(0, -0.028, -0.94)

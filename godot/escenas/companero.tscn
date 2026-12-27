@@ -1,51 +1,23 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/companero.gd" id="companero"]
-[ext_resource type="Script" path="res://scripts/salud.gd" id="salud"]
+[ext_resource type="PackedScene" path="res://escenas/soldado.tscn" id="base"]
+[ext_resource type="Script" path="res://scripts/companero.gd" id="script"]
+[ext_resource type="Resource" path="res://datos/fusil_cerrojo.tres" id="arma"]
 
-[sub_resource type="StandardMaterial3D" id="azul"]
+[sub_resource type="StandardMaterial3D" id="uniforme"]
 albedo_color = Color(0.2, 0.33, 0.55, 1)
 
-[sub_resource type="BoxMesh" id="malla"]
-material = SubResource("azul")
-size = Vector3(0.55, 1.7, 0.55)
-
-[sub_resource type="StandardMaterial3D" id="madera"]
-albedo_color = Color(0.25, 0.17, 0.1, 1)
-
-[sub_resource type="BoxMesh" id="fusil"]
-material = SubResource("madera")
-size = Vector3(0.06, 0.08, 1)
-
-[sub_resource type="CapsuleShape3D" id="capsula"]
-radius = 0.35
-height = 1.7
-
-[node name="Companero" type="CharacterBody3D" groups=["aliados"]]
+[node name="Companero" groups=["aliados"] instance=ExtResource("base")]
 collision_layer = 8
-collision_mask = 1
-script = ExtResource("companero")
+script = ExtResource("script")
+arma = ExtResource("arma")
+velocidad = 4.8
+segundos_apuntar = 0.3
+punteria = 0.0
+recuperacion_por_segundo = 10.0
 
-[node name="Malla" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.85, 0)
-mesh = SubResource("malla")
+[node name="Cuerpo" parent="."]
+material_override = SubResource("uniforme")
 
-[node name="Fusil" type="MeshInstance3D" parent="."]
-position = Vector3(0.2, 1.35, -0.5)
-mesh = SubResource("fusil")
-
-[node name="Boca" type="Marker3D" parent="."]
-position = Vector3(0.2, 1.35, -1)
-
-[node name="Colision" type="CollisionShape3D" parent="."]
-position = Vector3(0, 0.85, 0)
-shape = SubResource("capsula")
-
-[node name="Agente" type="NavigationAgent3D" parent="."]
-path_desired_distance = 0.4
-path_height_offset = 0.5
-target_desired_distance = 0.2
-
-[node name="Salud" type="Node" parent="."]
-script = ExtResource("salud")
+[node name="Salud" parent="."]
 minima = 1

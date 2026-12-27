@@ -1,0 +1,141 @@
+class_name Fusil
+extends Node3D
+## Fusil del jugador: munición, cerrojo, recarga y animación por código. El origen del nodo está en
+## la línea de mira, así que al apuntar basta con centrarlo delante de la cámara.
+
+enum Estado { LISTO, CERROJO, RECARGA }
+
+const POSE_CADERA := Vector3(0.15, -0.13, -0.4)
+const POSE_APUNTADO := Vector3(0.0, 0.0, -0.46)
+const GIRO_PALANCA := deg_to_rad(70.0)
+const RECORRIDO_CERROJO := 0.09
+
+@export var arma: Arma
+
+var estado := Estado.LISTO
+var municion := 0
+var reserva := 0
+## 0 en la cadera, 1 con la mira alineada.
+var apuntado := 0.0
+
+var _progreso := 0.0
+var _retroceso := 0.0
+var _fase_paso := 0.0
+var _sonido_abrir := Sonidos.clic(1800.0)
+var _sonido_cerrar := Sonidos.clic(1200.0)
+
+@onready var boca: Marker3D = $Boca
+@onready var _cerrojo: Node3D = $Cerrojo
+@onready var _peine: Node3D = $Peine
+@onready var _giro_palanca_inicial: float = _cerrojo.rotation.z
+
+
+func _ready() -> void:
+	municion = arma.capacidad
+	reserva = arma.reserva
+	_animar(0.0)
+
+
+## Gasta un cartucho si puede disparar. Sin munición, empieza a recargar.
+func disparar() -> bool:
+	if estado != Estado.LISTO:
+		return false
+	if municion == 0:
+		recargar()
+		return false
+	municion -= 1
+	_retroceso = 1.0
+	_empezar(Estado.CERROJO)
+	return true
+
+
+func recargar() -> bool:
+	if estado != Estado.LISTO or municion == arma.capacidad or reserva == 0:
+		return false
+	_empezar(Estado.RECARGA)
+	return true
+
+
+## Desvío actual de la bala, en grados.
+func dispersion() -> float:
+	return lerpf(arma.dispersion_cadera, arma.dispersion_apuntado, apuntado)
+
+
+func actualizar(delta: float, quiere_apuntar: bool, velocidad: float) -> void:
+	var objetivo := 1.0 if quiere_apuntar and estado != Estado.RECARGA else 0.0
+	apuntado = move_toward(apuntado, objetivo, delta / arma.segundos_apuntar)
+	_retroceso = move_toward(_retroceso, 0.0, delta * 5.0)
+	_fase_paso += velocidad * delta * 2.2
+
+	match estado:
+		Estado.CERROJO:
+			_avanzar(delta / arma.segundos_entre_disparos, 0.3, 0.72)
+			if _progreso >= 1.0:
+				estado = Estado.LISTO
+				if municion == 0:
+					recargar()
+		Estado.RECARGA:
+			var antes := _progreso
+			_avanzar(delta / arma.segundos_recarga, 0.2, 0.75)
+			if antes < 0.6 and _progreso >= 0.6:
+				var cartuchos := mini(arma.capacidad - municion, reserva)
+				municion += cartuchos
+				reserva -= cartuchos
+			if _progreso >= 1.0:
+				estado = Estado.LISTO
+	_animar(velocidad)
+
+
+func _empezar(nuevo: Estado) -> void:
+	estado = nuevo
+	_progreso = 0.0
+
+
+## Avanza la acción en curso y hace sonar el cerrojo al abrirse y al cerrarse.
+func _avanzar(paso: float, abrir: float, cerrar: float) -> void:
+	var antes := _progreso
+	_progreso = minf(1.0, _progreso + paso)
+	if antes < abrir and _progreso >= abrir:
+		Sonidos.reproducir(self, _sonido_abrir, global_position)
+	if antes < cerrar and _progreso >= cerrar:
+		Sonidos.reproducir(self, _sonido_cerrar, global_position)
+
+
+func _animar(velocidad: float) -> void:
+	var palanca := 0.0
+	var corredera := 0.0
+	var manejo := 0.0
+	var bajado := 0.0
+	_peine.visible = false
+	match estado:
+		Estado.CERROJO:
+			palanca = _tramo(0.22, 0.32) - _tramo(0.72, 0.82)
+			corredera = _tramo(0.32, 0.5) - _tramo(0.54, 0.72)
+			manejo = _tramo(0.12, 0.3) - _tramo(0.8, 1.0)
+		Estado.RECARGA:
+			palanca = _tramo(0.14, 0.2) - _tramo(0.8, 0.86)
+			corredera = _tramo(0.2, 0.28) - _tramo(0.7, 0.8)
+			bajado = _tramo(0.0, 0.15) - _tramo(0.85, 1.0)
+			# El peine de cartuchos entra desde arriba con el cerrojo abierto.
+			_peine.visible = _progreso > 0.3 and _progreso < 0.68
+			_peine.position.y = lerpf(0.12, 0.0, _tramo(0.35, 0.6))
+
+	_cerrojo.rotation.z = _giro_palanca_inicial + palanca * GIRO_PALANCA
+	_cerrojo.position.z = corredera * RECORRIDO_CERROJO
+
+	var mira := smoothstep(0.0, 1.0, apuntado)
+	var pose := POSE_CADERA.lerp(POSE_APUNTADO, mira)
+	var balanceo := clampf(velocidad / 4.0, 0.0, 1.0) * lerpf(0.008, 0.0015, mira)
+	pose += Vector3(sin(_fase_paso) * balanceo, -absf(cos(_fase_paso)) * balanceo, 0.0)
+	pose += Vector3(0.0, 0.01, 0.07) * _retroceso
+	pose += Vector3(0.0, -0.025, 0.02) * manejo + Vector3(-0.03, -0.03, 0.06) * bajado
+	position = pose
+	rotation_degrees = Vector3(
+		_retroceso * 3.0 + manejo * 2.0 + bajado * 14.0,
+		lerpf(1.5, 0.0, mira),
+		manejo * 8.0 + bajado * 22.0)
+
+
+## Avance de 0 a 1 entre dos momentos de la acción en curso.
+func _tramo(desde: float, hasta: float) -> float:
+	return smoothstep(desde, hasta, _progreso)

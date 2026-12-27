@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/jugador.gd" id="jugador"]
 [ext_resource type="Script" path="res://scripts/salud.gd" id="salud"]
-[ext_resource type="Resource" path="res://datos/fusil_cerrojo.tres" id="fusil"]
+[ext_resource type="PackedScene" path="res://escenas/fusil.tscn" id="fusil"]
 
 [sub_resource type="CapsuleShape3D" id="capsula"]
 radius = 0.42
@@ -12,7 +12,6 @@ height = 1.76
 collision_layer = 2
 collision_mask = 5
 script = ExtResource("jugador")
-arma = ExtResource("fusil")
 
 [node name="Colision" type="CollisionShape3D" parent="."]
 position = Vector3(0, 0.88, 0)
@@ -24,8 +23,7 @@ current = true
 fov = 59.0
 near = 0.05
 
-[node name="Boca" type="Marker3D" parent="Camara"]
-position = Vector3(0.12, -0.1, -0.4)
+[node name="Fusil" parent="Camara" instance=ExtResource("fusil")]
 
 [node name="Salud" type="Node" parent="."]
 script = ExtResource("salud")

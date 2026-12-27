@@ -16,6 +16,12 @@ static func metal() -> AudioStreamWAV:
 		return sin(TAU * 1000.0 * t) * exp(-progreso * 6.0) * 0.5)
 
 
+## Golpe metálico seco, para el cerrojo.
+static func clic(tono: float) -> AudioStreamWAV:
+	return _generar(0.06, func(t: float, progreso: float) -> float:
+		return (sin(TAU * tono * t) * 0.5 + randf_range(-0.5, 0.5)) * exp(-progreso * 7.0) * 0.4)
+
+
 static func reproducir(mundo: Node, sonido: AudioStream, punto: Vector3) -> void:
 	var altavoz := AudioStreamPlayer3D.new()
 	altavoz.stream = sonido

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Arma" format=3]
+
+[ext_resource type="Script" path="res://scripts/arma.gd" id="arma"]
+
+[resource]
+script = ExtResource("arma")
+nombre = "Fusil enemigo"
+dano = 12
+segundos_entre_disparos = 1.8
+alcance = 22.0
+retroceso_vertical = 1.8
+retroceso_lateral = 0.4

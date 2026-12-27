@@ -8,7 +8,6 @@ const CAPA_ESCENARIO := 1
 const CAPA_ENEMIGOS := 4
 const ALTURA_CAIDA := -10.0
 
-@export var arma: Arma
 @export var velocidad := 4.3
 @export var aceleracion := 20.0
 @export var aceleracion_aire := 2.0
@@ -16,18 +15,19 @@ const ALTURA_CAIDA := -10.0
 ## Grados de giro por píxel de ratón.
 @export var sensibilidad_raton := 0.12
 
-var _espera_cerrojo := 0.0
 var _gravedad: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _sonido_disparo := Sonidos.disparo()
 var _sonido_metal := Sonidos.metal()
 
 @onready var camara: Camera3D = $Camara
-@onready var boca: Marker3D = $Camara/Boca
+@onready var fusil: Fusil = $Camara/Fusil
 @onready var salud: Salud = $Salud
+@onready var _campo_vision: float = camara.fov
 
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	salud.agotada.connect(fusil.hide)
 
 
 func _unhandled_input(evento: InputEvent) -> void:
@@ -42,13 +42,19 @@ func _unhandled_input(evento: InputEvent) -> void:
 	if not salud.esta_vivo():
 		return
 	if evento is InputEventMouseMotion:
-		girar(-evento.relative.x * sensibilidad_raton, -evento.relative.y * sensibilidad_raton)
+		# Con aumento, el ratón gira menos para que apuntar resulte igual de controlable.
+		var grados := sensibilidad_raton * camara.fov / _campo_vision
+		girar(-evento.relative.x * grados, -evento.relative.y * grados)
 	elif evento.is_action_pressed("disparar"):
 		disparar()
+	elif evento.is_action_pressed("recargar"):
+		fusil.recargar()
 
 
 func _physics_process(delta: float) -> void:
-	_espera_cerrojo = maxf(0.0, _espera_cerrojo - delta)
+	var apunta := salud.esta_vivo() and Input.is_action_pressed("apuntar")
+	fusil.actualizar(delta, apunta, Vector2(velocity.x, velocity.z).length() if is_on_floor() else 0.0)
+	camara.fov = lerpf(_campo_vision, fusil.arma.campo_vision_apuntado, smoothstep(0.0, 1.0, fusil.apuntado))
 
 	var entrada := Vector2.ZERO
 	if salud.esta_vivo():
@@ -56,7 +62,7 @@ func _physics_process(delta: float) -> void:
 		if is_on_floor() and Input.is_action_just_pressed("saltar"):
 			velocity.y = impulso_salto
 
-	var deseada := basis * Vector3(entrada.x, 0.0, entrada.y) * velocidad
+	var deseada := basis * Vector3(entrada.x, 0.0, entrada.y) * velocidad * lerpf(1.0, fusil.arma.velocidad_apuntando, fusil.apuntado)
 	var paso := (aceleracion if is_on_floor() else aceleracion_aire) * delta
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z).move_toward(deseada, paso)
 	velocity.x = horizontal.x
@@ -70,25 +76,34 @@ func _physics_process(delta: float) -> void:
 		set_physics_process(false)
 
 
+func punto_apuntado() -> Vector3:
+	return global_position + Vector3.UP * Soldado.ALTURA_APUNTADO
+
+
+func posicion_boca() -> Vector3:
+	return fusil.boca.global_position
+
+
+## Lo piden los soldados a cualquier rival al que disparan; al jugador ya le avisan las trazadoras.
+func llamar_atencion(_quien: Node3D) -> void:
+	pass
+
+
 ## Gira la vista, en grados. Positivo es izquierda y arriba.
 func girar(horizontal: float, vertical: float) -> void:
 	rotate_y(deg_to_rad(horizontal))
 	camara.rotation_degrees.x = clampf(camara.rotation_degrees.x + vertical, -89.0, 89.0)
 
 
-## 0 justo después de disparar, 1 cuando el cerrojo vuelve a estar listo.
-func fraccion_cerrojo() -> float:
-	return 1.0 - _espera_cerrojo / arma.segundos_entre_disparos
-
-
-## Dispara si el arma está lista. Devuelve si ha habido disparo.
+## Dispara si el fusil está listo. Devuelve si ha habido disparo.
 func disparar() -> bool:
-	if not salud.esta_vivo() or _espera_cerrojo > 0.0:
+	if not salud.esta_vivo() or not fusil.disparar():
 		return false
-	_espera_cerrojo = arma.segundos_entre_disparos
 
+	var arma := fusil.arma
+	var boca := fusil.boca.global_position
 	var origen := camara.global_position
-	var fin := origen - camara.global_basis.z * arma.alcance
+	var fin := origen + _direccion_disparo() * arma.alcance
 	var consulta := PhysicsRayQueryParameters3D.create(origen, fin, CAPA_ESCENARIO | CAPA_ENEMIGOS)
 	var impacto := get_world_3d().direct_space_state.intersect_ray(consulta)
 	var mundo := get_parent()
@@ -100,12 +115,24 @@ func disparar() -> bool:
 		if salud_objetivo:
 			enemigo_alcanzado.emit()
 			Sonidos.reproducir(mundo, _sonido_metal, fin)
-			salud_objetivo.recibir_dano(arma.dano)
-		if impacto.collider is Ametralladora:
+			var dano := arma.dano
+			if impacto.collider is Soldado and impacto.collider.es_cabeza(fin):
+				dano = roundi(dano * arma.multiplicador_cabeza)
+			salud_objetivo.recibir_dano(dano)
+		if impacto.collider.has_method("llamar_atencion"):
 			impacto.collider.llamar_atencion(self)
 
-	Efectos.trazadora(mundo, boca.global_position, fin, Color(1.0, 0.9, 0.6), 0.006)
-	Efectos.fogonazo(mundo, boca.global_position)
-	Sonidos.reproducir(mundo, _sonido_disparo, boca.global_position)
+	# A quemarropa la boca puede quedar más allá del impacto: sin trazadora.
+	if origen.distance_to(fin) > origen.distance_to(boca) + 0.5:
+		Efectos.trazadora(mundo, boca, fin, Color(1.0, 0.9, 0.6), 0.006)
+	Efectos.fogonazo(mundo, boca)
+	Sonidos.reproducir(mundo, _sonido_disparo, boca)
 	girar(randf_range(-arma.retroceso_lateral, arma.retroceso_lateral), arma.retroceso_vertical)
 	return true
+
+
+## Dirección de la vista con el desvío propio de disparar desde la cadera o apuntando.
+func _direccion_disparo() -> Vector3:
+	var frente := -camara.global_basis.z
+	var desvio := deg_to_rad(fusil.dispersion()) * sqrt(randf())
+	return frente.rotated(camara.global_basis.x, desvio).rotated(frente, randf() * TAU)
