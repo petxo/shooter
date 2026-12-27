@@ -28,6 +28,8 @@ func texto_objetivo() -> String:
 		return "Has caído. Pulsa Intro para volver a intentarlo."
 	if nivel.objetivo_cumplido:
 		return "Objetivo cumplido: posición despejada."
+	if nivel.en_trinchera():
+		return "Objetivo: sigue a tu compañero y sal de la trinchera."
 	if nivel.ametralladora_en_pie():
 		return "Objetivo: flanquea y elimina la ametralladora. Enemigos en pie: %d" % nivel.enemigos_en_pie()
 	return "Objetivo: despeja la posición. Enemigos en pie: %d" % nivel.enemigos_en_pie()

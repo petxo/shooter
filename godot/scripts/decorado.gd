@@ -44,7 +44,9 @@ func _ready() -> void:
 
 
 func _sitio(terreno: Terreno, azar: RandomNumberGenerator) -> Vector3:
-	var zona := terreno.zona.grow(-Terreno.BORDE)
+	var zona := terreno.zona_azar.grow(-Terreno.BORDE)
 	var x := azar.randf_range(zona.position.x, zona.end.x)
 	var z := azar.randf_range(zona.position.y, zona.end.y)
+	if terreno.cerca_de_trinchera(x, z, 1.5):
+		return _sitio(terreno, azar)
 	return Vector3(x, terreno.altura(x, z), z)

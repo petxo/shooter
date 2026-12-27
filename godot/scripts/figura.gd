@@ -17,6 +17,8 @@ const SEGUNDOS_CERROJO := 0.7
 @export var tela := Color(0.4, 0.43, 0.36)
 @export var casco := PiezasSoldado.Casco.ACERO
 @export var lleva := Arma3D.FUSIL
+## Desactivar si está subido a algo: los pies quedan a la altura del nodo.
+@export var pisa_terreno := true
 
 ## En coordenadas del mundo.
 var velocidad := Vector3.ZERO
@@ -217,7 +219,7 @@ func _tender(nombre: String, desde: Vector3, hasta: Vector3, frente: Vector3) ->
 
 ## Altura del terreno bajo un punto, respecto al origen de la figura.
 func _suelo(punto: Vector3) -> float:
-	if not is_inside_tree() or Engine.is_editor_hint():
+	if not pisa_terreno or not is_inside_tree() or Engine.is_editor_hint():
 		return 0.0
 	var mundo := global_transform * punto
 	return clampf(Terreno.suelo(self, Vector3(mundo.x, global_position.y, mundo.z)).y - global_position.y, -0.5, 0.5)

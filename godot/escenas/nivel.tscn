@@ -8,6 +8,9 @@
 [ext_resource type="Shader" path="res://materiales/barro.gdshader" id="barro"]
 [ext_resource type="Script" path="res://scripts/terreno.gd" id="terreno"]
 [ext_resource type="Script" path="res://scripts/crater.gd" id="crater"]
+[ext_resource type="Script" path="res://scripts/trinchera.gd" id="trinchera"]
+[ext_resource type="Script" path="res://scripts/cajon.gd" id="cajon"]
+[ext_resource type="PackedScene" path="res://escenas/figurante.tscn" id="figurante"]
 [ext_resource type="Script" path="res://scripts/muro_sacos.gd" id="sacos"]
 [ext_resource type="Script" path="res://scripts/muro_ladrillo.gd" id="ladrillo"]
 [ext_resource type="Script" path="res://scripts/alambrada.gd" id="alambrada"]
@@ -63,6 +66,13 @@ shader_parameter/relieve = SubResource("barro_relieve")
 shader_parameter/manchas = SubResource("barro_manchas")
 shader_parameter/grietas = SubResource("barro_grietas")
 
+[sub_resource type="Curve3D" id="trinchera_linea"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -26.25, 0, 7.25, 0, 0, 0, 0, 0, 0, -7.25, 0, 7.25, 0, 0, 0, 0, 0, 0, -7.25, 0, 10.75, 0, 0, 0, 0, 0, 0, -2.75, 0, 10.75, 0, 0, 0, 0, 0, 0, -2.75, 0, 7.25, 0, 0, 0, 0, 0, 0, 3.75, 0, 7.25, 0, 0, 0, 0, 0, 0, 3.75, 0, 10.75, 0, 0, 0, 0, 0, 0, 8.25, 0, 10.75, 0, 0, 0, 0, 0, 0, 8.25, 0, 7.25, 0, 0, 0, 0, 0, 0, 26.25, 0, 7.25),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 10
+
 [sub_resource type="WorldBoundaryShape3D" id="limite"]
 
 [sub_resource type="Gradient" id="resplandor_colores"]
@@ -115,13 +125,14 @@ agent_radius = 0.5
 agent_max_climb = 0.3
 agent_max_slope = 48.0
 cell_height = 0.1
-filter_baking_aabb = AABB(-13.5, -5, -37, 27, 15, 39)
+filter_baking_aabb = AABB(-13.5, -5, -37, 27, 15, 50)
 
-[node name="Nivel" type="Node3D" node_paths=PackedStringArray("jugador", "ametralladora", "escenario")]
+[node name="Nivel" type="Node3D" node_paths=PackedStringArray("jugador", "ametralladora", "escenario", "reunion")]
 script = ExtResource("nivel")
 jugador = NodePath("Jugador")
 ametralladora = NodePath("Ametralladora")
 escenario = NodePath("Escenario")
+reunion = NodePath("Reunion")
 
 [node name="Ambiente" type="WorldEnvironment" parent="."]
 environment = SubResource("ambiente")
@@ -169,6 +180,11 @@ position = Vector3(-10, 0, -26)
 script = ExtResource("crater")
 radio = 2.8
 profundidad = 0.9
+
+[node name="Trinchera" type="Path3D" parent="Escenario/Terreno"]
+curve = SubResource("trinchera_linea")
+script = ExtResource("trinchera")
+rampas = Array[Vector3]([Vector3(0.5, 3, 6)])
 
 [node name="CoberturaIzquierda" type="StaticBody3D" parent="Escenario"]
 position = Vector3(-4.5, 0, -11.5)
@@ -343,17 +359,114 @@ script = ExtResource("alambrada")
 tamano = Vector3(9, 1.0, 0.8)
 semilla = 26
 
+[node name="BancoTiroCentro" type="StaticBody3D" parent="Escenario"]
+position = Vector3(-2.4, 0, 6.28)
+script = ExtResource("cajon")
+tamano = Vector3(2.6, 0.72, 0.5)
+escalon = true
+semilla = 31
+con_coberturas = false
+
+[node name="BancoTiroDerecho" type="StaticBody3D" parent="Escenario"]
+position = Vector3(10.6, 0, 6.28)
+script = ExtResource("cajon")
+tamano = Vector3(2.6, 0.72, 0.5)
+escalon = true
+semilla = 32
+con_coberturas = false
+
+[node name="CajaMunicion" type="StaticBody3D" parent="Escenario"]
+position = Vector3(-5.1, 0, 11.65)
+rotation_degrees = Vector3(0, 4, 0)
+script = ExtResource("cajon")
+tamano = Vector3(0.9, 0.5, 0.45)
+semilla = 33
+con_coberturas = false
+
+[node name="CajaViveres" type="StaticBody3D" parent="Escenario"]
+position = Vector3(4.4, 0, 8.1)
+rotation_degrees = Vector3(0, -8, 0)
+script = ExtResource("cajon")
+tamano = Vector3(0.6, 0.55, 0.5)
+semilla = 34
+con_coberturas = false
+
+[node name="CajaSalida" type="StaticBody3D" parent="Escenario"]
+position = Vector3(-11.9, 0, 8.1)
+rotation_degrees = Vector3(0, 6, 0)
+script = ExtResource("cajon")
+tamano = Vector3(0.8, 0.5, 0.45)
+semilla = 35
+con_coberturas = false
+
+[node name="CierreTrincheraIzquierdo" type="StaticBody3D" parent="Escenario"]
+position = Vector3(-12.9, 0, 7.25)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("sacos")
+tamano = Vector3(3, 2, 0.8)
+semilla = 36
+con_coberturas = false
+
+[node name="CierreTrincheraDerecho" type="StaticBody3D" parent="Escenario"]
+position = Vector3(12.9, 0, 7.25)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("sacos")
+tamano = Vector3(3, 2, 0.8)
+semilla = 37
+con_coberturas = false
+
+[node name="CercaLateralI5" type="StaticBody3D" parent="Escenario"]
+position = Vector3(-14.3, 0, 3.6)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("alambrada")
+tamano = Vector3(4, 1.0, 0.8)
+semilla = 38
+
+[node name="CercaLateralD5" type="StaticBody3D" parent="Escenario"]
+position = Vector3(14.3, 0, 3.6)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("alambrada")
+tamano = Vector3(4, 1.0, 0.8)
+semilla = 38
+
 [node name="Decorado" type="Node3D" parent="Escenario"]
 script = ExtResource("decorado")
 
+[node name="Reunion" type="Marker3D" parent="."]
+position = Vector3(0.5, -1.6, 7.4)
+
 [node name="Jugador" parent="." instance=ExtResource("jugador")]
+position = Vector3(-10.8, -1.6, 7.25)
+rotation_degrees = Vector3(0, -90, 0)
 
 [node name="Ametralladora" parent="." instance=ExtResource("ametralladora")]
 position = Vector3(0, 0.85, -19)
 
-[node name="Companero" parent="." node_paths=PackedStringArray("jugador") instance=ExtResource("companero")]
-position = Vector3(-2.5, 0, -3)
+[node name="Companero" parent="." node_paths=PackedStringArray("jugador", "reunion") instance=ExtResource("companero")]
+position = Vector3(-8, -1.6, 7.4)
 jugador = NodePath("../Jugador")
+reunion = NodePath("../Reunion")
+
+[node name="Figurantes" type="Node3D" parent="."]
+
+[node name="Vigia" parent="Figurantes" instance=ExtResource("figurante")]
+position = Vector3(-2.6, -1.6, 6.36)
+apuntado = 1.0
+altura_base = 0.6
+
+[node name="VigiaDerecho" parent="Figurantes" instance=ExtResource("figurante")]
+position = Vector3(10.4, -1.6, 6.36)
+apuntado = 1.0
+altura_base = 0.6
+
+[node name="Agachado" parent="Figurantes" instance=ExtResource("figurante")]
+position = Vector3(-4.0, -1.6, 11.5)
+rotation_degrees = Vector3(0, 35, 0)
+postura = 1.0
+
+[node name="Descansando" parent="Figurantes" instance=ExtResource("figurante")]
+position = Vector3(-9.4, -1.6, 6.45)
+rotation_degrees = Vector3(0, 150, 0)
 
 [node name="Soldados" type="Node3D" parent="."]
 
@@ -381,7 +494,7 @@ rotation_degrees = Vector3(0, 0, 90)
 shape = SubResource("limite")
 
 [node name="Atras" type="CollisionShape3D" parent="Limites"]
-position = Vector3(0, 0, 2)
+position = Vector3(0, 0, 13)
 rotation_degrees = Vector3(-90, 0, 0)
 shape = SubResource("limite")
 

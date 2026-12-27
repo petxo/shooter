@@ -18,9 +18,11 @@ const BORDE := 4.0
 @export var semilla := 1918
 @export var material: Material
 ## Zona con detalle, en metros (x, z). Más allá hay una llanura de poco detalle.
-@export var zona := Rect2(-30.0, -70.0, 60.0, 80.0)
+@export var zona := Rect2(-30.0, -70.0, 60.0, 94.0)
+## Donde se reparten los cráteres aleatorios y el decorado. Cambiarla los cambia todos de sitio.
+@export var zona_azar := Rect2(-30.0, -70.0, 60.0, 80.0)
 ## Zona de juego: aquí los cráteres aleatorios son pequeños y no estorban.
-@export var zona_juego := Rect2(-13.5, -37.0, 27.0, 39.0)
+@export var zona_juego := Rect2(-13.5, -37.0, 27.0, 50.0)
 @export var altura_relieve := 0.45
 @export var crateres_aleatorios := 70
 ## Círculos sin relieve: x y z son el centro; la componente y, el radio.
@@ -80,9 +82,24 @@ func generar() -> void:
 	for crater: Crater in find_children("*", "Crater", false):
 		_excavar(Vector2(crater.position.x, crater.position.z), crater.radio, crater.profundidad)
 	_excavar_aleatorios()
+	for trinchera: Trinchera in _trincheras():
+		for i in _alturas.size():
+			var p := _vertice(i % _columnas, i / _columnas)
+			_alturas[i] = trinchera.excavar(p.x, p.z, p.y)
 	_suavizar_borde()
 	_construir()
+	for trinchera: Trinchera in _trincheras():
+		trinchera.revestir(self)
 	_apoyar_nodos()
+
+
+func _trincheras() -> Array[Node]:
+	return find_children("*", "Trinchera", false)
+
+
+## Indica si un punto cae en una trinchera o a menos de «margen» de ella.
+func cerca_de_trinchera(x: float, z: float, margen: float) -> bool:
+	return _trincheras().any(func(t: Trinchera) -> bool: return t.distancia(x, z) < t.ancho * 0.5 + margen)
 
 
 ## Triángulos dentro de «limites», para calcular la navegación.
@@ -140,10 +157,12 @@ func _excavar_aleatorios() -> void:
 	azar.seed = semilla
 	for i in crateres_aleatorios:
 		var centro := Vector2(
-			azar.randf_range(zona.position.x, zona.end.x), azar.randf_range(zona.position.y, zona.end.y))
+			azar.randf_range(zona_azar.position.x, zona_azar.end.x), azar.randf_range(zona_azar.position.y, zona_azar.end.y))
 		var en_juego := zona_juego.grow(3.0).has_point(centro)
 		var radio := azar.randf_range(0.9, 2.0) if en_juego else azar.randf_range(1.5, 4.5)
 		var profundidad := radio * azar.randf_range(0.2, 0.3)
+		if cerca_de_trinchera(centro.x, centro.y, radio * 1.6):
+			continue
 		if not en_juego or _hay_sitio(centro, radio):
 			_excavar(centro, radio, profundidad)
 

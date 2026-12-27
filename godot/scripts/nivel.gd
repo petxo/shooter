@@ -5,6 +5,8 @@ extends Node3D
 @export var jugador: Jugador
 @export var ametralladora: Ametralladora
 @export var escenario: NavigationRegion3D
+## Pie de la rampa por la que se sale de la trinchera.
+@export var reunion: Marker3D
 
 var objetivo_cumplido := false
 
@@ -18,6 +20,10 @@ func _ready() -> void:
 func _unhandled_input(evento: InputEvent) -> void:
 	if evento.is_action_pressed("reiniciar"):
 		get_tree().reload_current_scene()
+
+
+func en_trinchera() -> bool:
+	return jugador.global_position.z > reunion.global_position.z - 4.0
 
 
 func enemigos_en_pie() -> int:

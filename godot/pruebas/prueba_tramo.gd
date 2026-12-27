@@ -24,6 +24,7 @@ func _ejecutar() -> void:
 	var partes := {
 		"basico": _probar_basico, "companero": _probar_companero, "soldados": _probar_soldados,
 		"fusil": _probar_fusil, "ambiente": _probar_ambiente, "terreno": _probar_terreno,
+		"trinchera": _probar_trinchera,
 	}
 	# El ratón solo se puede capturar con ventana.
 	if _capturar:
@@ -41,8 +42,10 @@ func _probar_basico() -> void:
 	await _esperar(0.5)
 	_comprobar(jugador.is_on_floor(), "el jugador empieza apoyado en el suelo")
 	await _captura("1_inicio")
+	_colocar(jugador, Vector3.ZERO)
+	jugador.rotation = Vector3.ZERO
 	await _esperar(3.0)
-	_comprobar(jugador.salud.actual == 100, "la cobertura intermedia protege en la salida")
+	_comprobar(jugador.salud.actual == 100, "la cobertura intermedia protege al salir de la trinchera")
 
 	_apuntar(_nivel.ametralladora.global_position + Vector3.UP * 0.7)
 	await _esperar(0.1)
@@ -52,7 +55,8 @@ func _probar_basico() -> void:
 	jugador.camara.rotation = Vector3.ZERO
 
 	var companero: Companero = _nivel.get_node("Companero")
-	_comprobar(companero.position.z < -9.0, "el compañero abre camino aunque el jugador no se mueva")
+	var delante := await _hasta(func() -> bool: return companero.position.z < -9.0, 8.0)
+	_comprobar(delante, "el compañero abre camino aunque el jugador no se mueva")
 	Input.action_press("avanzar")
 	await _esperar(1.0)
 	Input.action_release("avanzar")
@@ -124,6 +128,7 @@ func _probar_companero() -> void:
 	var nido := _nivel.ametralladora
 	_quitar_soldados()
 	_colocar(_nivel.jugador, Vector3(0, 0, -5))
+	_colocar(companero, Vector3(-2.5, 0, -3))
 	var cubierto := await _hasta(func() -> bool: return companero.estado == Companero.Estado.CUBIERTO, 6.0)
 	_comprobar(cubierto and not nido.ve_a(companero), "el compañero llega a una cobertura que lo oculta")
 	await _captura("6_companero_cubierto")
@@ -289,6 +294,56 @@ func _probar_ambiente() -> void:
 	await _esperar(1.5)
 	Input.action_release("avanzar")
 	_comprobar(jugador.position.x < 13.6 and jugador.position.y > -3.0, "los límites impiden salir del mapa")
+
+
+func _probar_trinchera() -> void:
+	_cargar_como_el_juego()
+	var jugador := _nivel.jugador
+	var companero: Companero = _nivel.get_node("Companero")
+	await _esperar(6.0)
+	_comprobar(jugador.salud.actual == 100 and companero.salud.actual == 100 and jugador.global_position.y < -1.2,
+		"en la trinchera se está a salvo")
+	_comprobar(companero.global_position.distance_to(_nivel.reunion.global_position) < 1.0,
+		"el compañero va a la salida y espera al jugador")
+	_comprobar("trinchera" in _objetivo(_nivel), "el objetivo es salir de la trinchera")
+
+	# De pie en el fondo no se ve nada; subido al banco de tiro, sí.
+	var frente := Vector3(-1.6, 0.4, -6.0)
+	_colocar(jugador, Vector3(-1.6, 0, 7.6))
+	await _esperar(0.2)
+	_comprobar(not Vision.libre(jugador, jugador.camara.global_position, frente), "el parapeto tapa a quien está en el fondo")
+	jugador.rotation = Vector3.ZERO
+	await _captura("18_trinchera_fondo")
+	Input.action_press("avanzar")
+	await _esperar(0.8)
+	Input.action_release("avanzar")
+	await _esperar(0.3)
+	_comprobar(Vision.libre(jugador, jugador.camara.global_position, frente), "se sube andando al banco de tiro y se ve tierra de nadie")
+	await _captura("19_banco_de_tiro")
+
+	# Recorrido completo andando, como el jugador: de la salida a tierra de nadie.
+	await _cargar()
+	jugador = _nivel.jugador
+	companero = _nivel.get_node("Companero")
+	await _esperar(0.5)
+	Input.action_press("avanzar")
+	var fuera := await _hasta(func() -> bool:
+		var camino := NavigationServer3D.map_get_path(jugador.get_world_3d().navigation_map,
+			jugador.global_position, Vector3(0.5, 0, 0), true)
+		for punto in camino:
+			if Vector2(punto.x - jugador.position.x, punto.z - jugador.position.z).length() > 0.5:
+				jugador.rotation.y = atan2(jugador.position.x - punto.x, jugador.position.z - punto.z)
+				break
+		return jugador.global_position.z < 1.0, 14.0)
+	Input.action_release("avanzar")
+	_comprobar(fuera and jugador.salud.actual == 100, "se sale andando por la rampa")
+	_comprobar(not "sal de la trinchera" in _objetivo(_nivel), "al salir cambia el objetivo")
+	var ataca := await _hasta(func() -> bool: return companero.global_position.z < -5.0, 8.0)
+	_comprobar(ataca, "el compañero sale detrás y toma posiciones")
+
+
+func _objetivo(nivel: Nivel) -> String:
+	return nivel.get_node("Interfaz/HUD").texto_objetivo()
 
 
 func _probar_terreno() -> void:
