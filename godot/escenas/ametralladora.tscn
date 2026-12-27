@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ametralladora.gd" id="ametralladora"]
+[ext_resource type="Script" path="res://scripts/salud.gd" id="salud"]
+
+[sub_resource type="StandardMaterial3D" id="rojo"]
+albedo_color = Color(0.65, 0.12, 0.08, 1)
+
+[sub_resource type="BoxMesh" id="malla"]
+material = SubResource("rojo")
+size = Vector3(0.8, 1.7, 0.8)
+
+[sub_resource type="BoxShape3D" id="forma"]
+size = Vector3(0.8, 1.7, 0.8)
+
+[node name="Ametralladora" type="StaticBody3D"]
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("ametralladora")
+
+[node name="Malla" type="MeshInstance3D" parent="."]
+mesh = SubResource("malla")
+
+[node name="Colision" type="CollisionShape3D" parent="."]
+shape = SubResource("forma")
+
+[node name="Boca" type="Marker3D" parent="."]
+position = Vector3(0, 0.4, 0)
+
+[node name="Salud" type="Node" parent="."]
+script = ExtResource("salud")

@@ -1,0 +1,9 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.8",
+  "Category": "Games",
+  "Description": "Prototipo jugable de La granja de Saint-Martin",
+  "Modules": [
+    { "Name": "WW1Prototype", "Type": "Runtime", "LoadingPhase": "Default" }
+  ]
+}

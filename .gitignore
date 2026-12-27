@@ -1,0 +1,5 @@
+# Copia de la versión de Unreal: no versionar lo generado.
+backup_unreal/Binaries/
+backup_unreal/DerivedDataCache/
+backup_unreal/Intermediate/
+backup_unreal/Saved/

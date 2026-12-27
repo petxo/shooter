@@ -1,0 +1,137 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/nivel.gd" id="nivel"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="hud"]
+[ext_resource type="Script" path="res://scripts/punto_cobertura.gd" id="cobertura"]
+[ext_resource type="PackedScene" path="res://escenas/jugador.tscn" id="jugador"]
+[ext_resource type="PackedScene" path="res://escenas/ametralladora.tscn" id="ametralladora"]
+[ext_resource type="PackedScene" path="res://escenas/companero.tscn" id="companero"]
+
+[sub_resource type="StandardMaterial3D" id="tierra"]
+albedo_color = Color(0.3, 0.25, 0.18, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="madera"]
+albedo_color = Color(0.38, 0.36, 0.33, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="sacos"]
+albedo_color = Color(0.62, 0.54, 0.38, 1)
+roughness = 1.0
+
+[sub_resource type="ProceduralSkyMaterial" id="cielo_mat"]
+sky_top_color = Color(0.42, 0.46, 0.5, 1)
+sky_horizon_color = Color(0.68, 0.67, 0.63, 1)
+ground_bottom_color = Color(0.25, 0.23, 0.2, 1)
+ground_horizon_color = Color(0.68, 0.67, 0.63, 1)
+
+[sub_resource type="Sky" id="cielo"]
+sky_material = SubResource("cielo_mat")
+
+[sub_resource type="Environment" id="ambiente"]
+background_mode = 2
+sky = SubResource("cielo")
+ambient_light_source = 3
+tonemap_mode = 2
+
+[sub_resource type="NavigationMesh" id="navegacion"]
+geometry_parsed_geometry_type = 1
+geometry_collision_mask = 1
+agent_height = 1.75
+agent_radius = 0.5
+
+[node name="Nivel" type="Node3D" node_paths=PackedStringArray("jugador", "ametralladora", "escenario")]
+script = ExtResource("nivel")
+jugador = NodePath("Jugador")
+ametralladora = NodePath("Ametralladora")
+escenario = NodePath("Escenario")
+
+[node name="Ambiente" type="WorldEnvironment" parent="."]
+environment = SubResource("ambiente")
+
+[node name="Sol" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-45, 30, 0)
+shadow_enabled = true
+
+[node name="Escenario" type="NavigationRegion3D" parent="."]
+navigation_mesh = SubResource("navegacion")
+
+[node name="Suelo" type="CSGBox3D" parent="Escenario"]
+position = Vector3(0, -0.5, -12.5)
+use_collision = true
+size = Vector3(24, 1, 30)
+material = SubResource("tierra")
+
+[node name="CoberturaIzquierda" type="CSGBox3D" parent="Escenario"]
+position = Vector3(-4.5, 1.05, -11.5)
+use_collision = true
+size = Vector3(2, 2.1, 0.8)
+material = SubResource("madera")
+
+[node name="CoberturaDerecha" type="CSGBox3D" parent="Escenario"]
+position = Vector3(4.5, 1.05, -11.5)
+use_collision = true
+size = Vector3(2, 2.1, 0.8)
+material = SubResource("madera")
+
+[node name="CoberturaIntermedia" type="CSGBox3D" parent="Escenario"]
+position = Vector3(0, 1.05, -15.5)
+use_collision = true
+size = Vector3(2, 2.1, 1)
+material = SubResource("madera")
+
+[node name="Parapeto" type="CSGBox3D" parent="Escenario"]
+position = Vector3(0, 0.5, -17.5)
+use_collision = true
+size = Vector3(6, 1, 0.6)
+material = SubResource("sacos")
+
+[node name="FlancoIzquierdo" type="CSGBox3D" parent="Escenario"]
+position = Vector3(-6.5, 1, -21.5)
+use_collision = true
+size = Vector3(1, 2, 0.8)
+material = SubResource("madera")
+
+[node name="FlancoDerecho" type="CSGBox3D" parent="Escenario"]
+position = Vector3(6.5, 1, -21.5)
+use_collision = true
+size = Vector3(1, 2, 0.8)
+material = SubResource("madera")
+
+[node name="Coberturas" type="Node3D" parent="."]
+
+[node name="Izquierda" type="Marker3D" parent="Coberturas"]
+position = Vector3(-5, 0, -10.3)
+script = ExtResource("cobertura")
+asomarse = Vector3(1.75, 0, 0)
+
+[node name="Derecha" type="Marker3D" parent="Coberturas"]
+position = Vector3(5, 0, -10.3)
+script = ExtResource("cobertura")
+asomarse = Vector3(-1.75, 0, 0)
+
+[node name="Intermedia" type="Marker3D" parent="Coberturas"]
+position = Vector3(0, 0, -14.2)
+script = ExtResource("cobertura")
+asomarse = Vector3(2.1, 0, 0)
+
+[node name="Jugador" parent="." instance=ExtResource("jugador")]
+
+[node name="Ametralladora" parent="." instance=ExtResource("ametralladora")]
+position = Vector3(0, 0.85, -19)
+
+[node name="Companero" parent="." node_paths=PackedStringArray("jugador") instance=ExtResource("companero")]
+position = Vector3(-2.5, 0, -3)
+jugador = NodePath("../Jugador")
+
+[node name="Interfaz" type="CanvasLayer" parent="."]
+
+[node name="HUD" type="Control" parent="Interfaz" node_paths=PackedStringArray("nivel", "jugador")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("hud")
+nivel = NodePath("../..")
+jugador = NodePath("../../Jugador")
