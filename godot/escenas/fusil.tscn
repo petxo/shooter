@@ -2,31 +2,42 @@
 
 [ext_resource type="Script" path="res://scripts/fusil.gd" id="fusil"]
 [ext_resource type="Resource" path="res://datos/fusil_cerrojo.tres" id="arma"]
-[ext_resource type="Texture2D" path="res://materiales/relieve.tres" id="relieve"]
-[ext_resource type="Texture2D" path="res://materiales/rugosidad.tres" id="rugosidad"]
+[ext_resource type="Shader" path="res://materiales/arma.gdshader" id="sombreador"]
+[ext_resource type="Texture2D" path="res://texturas/culata_color.jpg" id="culata_color"]
+[ext_resource type="Texture2D" path="res://texturas/culata_normal.jpg" id="culata_normal"]
+[ext_resource type="Texture2D" path="res://texturas/culata_arm.jpg" id="culata_arm"]
+[ext_resource type="Texture2D" path="res://texturas/metal_normal.jpg" id="metal_normal"]
+[ext_resource type="Texture2D" path="res://texturas/metal_arm.jpg" id="metal_arm"]
 
-[sub_resource type="StandardMaterial3D" id="madera"]
-albedo_color = Color(0.33, 0.2, 0.11, 1)
-metallic = 0
-roughness = 0.75
-roughness_texture = ExtResource("rugosidad")
-normal_enabled = true
-normal_scale = 0.6
-normal_texture = ExtResource("relieve")
-uv1_scale = Vector3(16, 16, 1.2)
-uv1_triplanar = true
-use_z_clip_scale = true
-z_clip_scale = 0.2
+[sub_resource type="ShaderMaterial" id="madera"]
+shader = ExtResource("sombreador")
+shader_parameter/colores = ExtResource("culata_color")
+shader_parameter/normales = ExtResource("culata_normal")
+shader_parameter/arms = ExtResource("culata_arm")
+shader_parameter/tono = Color(0.33, 0.2, 0.11, 1)
+shader_parameter/media = Vector3(0.114, 0.0214, 0.0059)
+shader_parameter/rugosidad_media = 0.628
+shader_parameter/fuerza_color = 0.6
+shader_parameter/fuerza_relieve = 2.0
+shader_parameter/rugosidad = 0.6
+shader_parameter/escala = Vector3(6, 2.2, 6)
+shader_parameter/veta_horizontal = true
+shader_parameter/tono_gastado = Color(0.47, 0.32, 0.19, 1)
+shader_parameter/ancho_gastado = 0.0025
 
-[sub_resource type="StandardMaterial3D" id="metal"]
-albedo_color = Color(0.2, 0.21, 0.23, 1)
-metallic = 0.6
-roughness = 0.6
-roughness_texture = ExtResource("rugosidad")
-uv1_scale = Vector3(9, 9, 5)
-uv1_triplanar = true
-use_z_clip_scale = true
-z_clip_scale = 0.2
+[sub_resource type="ShaderMaterial" id="metal"]
+shader = ExtResource("sombreador")
+shader_parameter/normales = ExtResource("metal_normal")
+shader_parameter/arms = ExtResource("metal_arm")
+shader_parameter/tono = Color(0.2, 0.21, 0.23, 1)
+shader_parameter/rugosidad_media = 0.855
+shader_parameter/fuerza_color = 0.0
+shader_parameter/fuerza_relieve = 1.0
+shader_parameter/rugosidad = 0.55
+shader_parameter/metal = 0.6
+shader_parameter/escala = Vector3(5, 5, 5)
+shader_parameter/tono_gastado = Color(0.46, 0.46, 0.47, 1)
+shader_parameter/ancho_gastado = 0.0018
 
 [sub_resource type="StandardMaterial3D" id="laton"]
 albedo_color = Color(0.75, 0.58, 0.25, 1)

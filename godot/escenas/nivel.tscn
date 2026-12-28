@@ -10,6 +10,10 @@
 [ext_resource type="Shader" path="res://materiales/barro.gdshader" id="barro"]
 [ext_resource type="Shader" path="res://materiales/niebla_baja.gdshader" id="niebla_baja"]
 [ext_resource type="Texture2D" path="res://materiales/rugosidad.tres" id="rugosidad"]
+[ext_resource type="Texture2D" path="res://texturas/barro_color.jpg" id="barro_foto"]
+[ext_resource type="Texture2D" path="res://texturas/barro_normal.jpg" id="barro_normal"]
+[ext_resource type="Texture2D" path="res://texturas/barro_arm.jpg" id="barro_arm"]
+[ext_resource type="Texture2D" path="res://texturas/barro_altura.jpg" id="barro_altura"]
 [ext_resource type="Script" path="res://scripts/terreno.gd" id="terreno"]
 [ext_resource type="Script" path="res://scripts/crater.gd" id="crater"]
 [ext_resource type="Script" path="res://scripts/trinchera.gd" id="trinchera"]
@@ -70,6 +74,10 @@ shader_parameter/relieve = SubResource("barro_relieve")
 shader_parameter/manchas = SubResource("barro_manchas")
 shader_parameter/grietas = SubResource("barro_grietas")
 shader_parameter/rugosidad = ExtResource("rugosidad")
+shader_parameter/detalle_color = ExtResource("barro_foto")
+shader_parameter/detalle_normal = ExtResource("barro_normal")
+shader_parameter/detalle_arm = ExtResource("barro_arm")
+shader_parameter/detalle_altura = ExtResource("barro_altura")
 
 [sub_resource type="Curve3D" id="trinchera_linea"]
 _data = {

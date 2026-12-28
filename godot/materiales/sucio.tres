@@ -1,9 +1,15 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://materiales/sucio.gdshader" id="sombreador"]
-
-[ext_resource type="Texture2D" path="res://materiales/relieve.tres" id="relieve"]
-[ext_resource type="Texture2D" path="res://materiales/rugosidad.tres" id="rugosidad"]
+[ext_resource type="Texture2D" path="res://texturas/piedra_color.jpg" id="piedra_color"]
+[ext_resource type="Texture2D" path="res://texturas/piedra_normal.jpg" id="piedra_normal"]
+[ext_resource type="Texture2D" path="res://texturas/piedra_arm.jpg" id="piedra_arm"]
+[ext_resource type="Texture2D" path="res://texturas/madera_color.jpg" id="madera_color"]
+[ext_resource type="Texture2D" path="res://texturas/madera_normal.jpg" id="madera_normal"]
+[ext_resource type="Texture2D" path="res://texturas/madera_arm.jpg" id="madera_arm"]
+[ext_resource type="Texture2D" path="res://texturas/arpillera_color.jpg" id="tela_color"]
+[ext_resource type="Texture2D" path="res://texturas/arpillera_normal.jpg" id="tela_normal"]
+[ext_resource type="Texture2D" path="res://texturas/arpillera_arm.jpg" id="tela_arm"]
 
 [sub_resource type="FastNoiseLite" id="ruido"]
 seed = 5
@@ -19,5 +25,12 @@ noise = SubResource("ruido")
 [resource]
 shader = ExtResource("sombreador")
 shader_parameter/manchas = SubResource("manchas")
-shader_parameter/relieve = ExtResource("relieve")
-shader_parameter/rugosidad = ExtResource("rugosidad")
+shader_parameter/piedra_color = ExtResource("piedra_color")
+shader_parameter/piedra_normal = ExtResource("piedra_normal")
+shader_parameter/piedra_arm = ExtResource("piedra_arm")
+shader_parameter/madera_color = ExtResource("madera_color")
+shader_parameter/madera_normal = ExtResource("madera_normal")
+shader_parameter/madera_arm = ExtResource("madera_arm")
+shader_parameter/tela_color = ExtResource("tela_color")
+shader_parameter/tela_normal = ExtResource("tela_normal")
+shader_parameter/tela_arm = ExtResource("tela_arm")

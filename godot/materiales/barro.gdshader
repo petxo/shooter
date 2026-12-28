@@ -10,6 +10,14 @@ uniform sampler2D relieve : hint_normal, repeat_enable, filter_linear_mipmap_ani
 uniform sampler2D manchas : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D grietas : repeat_enable, filter_linear_mipmap_anisotropic;
 
+/// Texturas PBR: grumos, piedrecitas y huellas. Del color se usa solo el detalle.
+uniform sampler2D detalle_color : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D detalle_normal : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D detalle_arm : repeat_enable, filter_linear_mipmap_anisotropic;
+/// El agua llena antes los huecos que los grumos.
+uniform sampler2D detalle_altura : repeat_enable, filter_linear_mipmap;
+/// Cuánto se nota el dibujo de color de las texturas.
+uniform float fuerza_color : hint_range(0.0, 1.0) = 0.65;
 /// Más alto, más zonas mojadas.
 uniform float humedad : hint_range(0.0, 1.0) = 0.5;
 /// Más alto, más charcos dentro de lo mojado.
@@ -44,10 +52,18 @@ void fragment() {
 	// El agua solo se queda en los sitios bajos y llanos. Terreno._agua_charco repite esta cuenta
 	// para las salpicaduras: si cambia una, cambiar la otra.
 	float nivel = mancha + (0.5 - charcos) * 0.3 + (0.5 - COLOR.g) * 0.3;
+	nivel += (texture(detalle_altura, uv * 0.45).r - 0.645) * 0.12;
 	float agua = smoothstep(0.43, 0.39, nivel) * smoothstep(0.3, 0.5, COLOR.g) * llano * mojado;
 
 	vec3 color = texture(textura_color, uv * 0.17).rgb;
 	color *= mix(0.8, 1.2, texture(textura_color, uv.yx * 0.047).g * 3.0);
+	// Se mezclan dos escalas giradas según las manchas, para que no se vea la repetición.
+	vec2 uv_a = uv * 0.45;
+	vec2 uv_b = vec2(uv.y, -uv.x) * 0.29 + 0.4;
+	float cual = smoothstep(0.42, 0.58, medio);
+	vec3 detalle = mix(texture(detalle_color, uv_a).rgb, texture(detalle_color, uv_b).rgb, cual) / vec3(0.077, 0.0594, 0.0377);
+	vec3 arm = mix(texture(detalle_arm, uv_a).rgb, texture(detalle_arm, uv_b).rgb, cual);
+	color *= mix(vec3(1.0), detalle, fuerza_color);
 	float seco = (1.0 - mojado) * smoothstep(0.47, 0.58, mancha) * (1.0 - hondo);
 	float grieta = smoothstep(0.16, 0.0, texture(grietas, uv * 0.3).r) * seco;
 	color = mix(color, vec3(dot(color, vec3(0.33))) * tono_seco * 3.4, seco * 0.7);
@@ -57,9 +73,10 @@ void fragment() {
 
 	vec3 mapa = texture(relieve, uv * 0.17).xyz * 2.0 - 1.0;
 	vec2 pendiente = vec2(mapa.x, -mapa.y) * mix(1.0, 0.6, mojado);
-	// Otra escala más pequeña, girada, para los grumos que se ven de cerca.
-	vec2 grumos = texture(relieve, uv.yx * 0.83 + 0.21).xy * 2.0 - 1.0;
-	pendiente += vec2(-grumos.y, grumos.x) * mix(0.55, 0.3, mojado) * fuerza_relieve;
+	// Los grumos que se ven de cerca. La segunda escala está girada, y con ella su inclinación.
+	vec2 na = texture(detalle_normal, uv_a).xy * 2.0 - 1.0;
+	vec2 nb = texture(detalle_normal, uv_b).xy * 2.0 - 1.0;
+	pendiente += mix(vec2(na.x, -na.y), vec2(nb.y, nb.x), cual) * mix(1.0, 0.75, mojado) * fuerza_relieve;
 	// Los bordes de las grietas se inclinan hacia dentro.
 	if (grieta > 0.0) {
 		const float PASO = 0.012;
@@ -74,11 +91,14 @@ void fragment() {
 	ALBEDO = color;
 	// Dos escalas: rodales con más o menos agua y grumos.
 	float mapa_brillo = texture(rugosidad, uv * 0.23).r * 0.6 + texture(rugosidad, uv.yx * 0.83 + 0.21).r * 0.4;
+	mapa_brillo += (arm.g - 0.951) * 1.5;
 	mapa_brillo = mix(0.72, mapa_brillo, contraste_brillo);
 	float barro_mojado = clamp(0.42 + (mapa_brillo - 0.72) * 1.3, 0.16, 0.8);
 	float barro_seco = clamp(0.95 + (mapa_brillo - 0.72) * 0.5, 0.7, 1.0);
 	ROUGHNESS = mix(mix(barro_seco, barro_mojado, mojado), 0.06, agua);
 	SPECULAR = mix(mix(0.3, 0.5, mojado), 0.7, agua);
+	AO = mix(mix(1.0, arm.r, 0.8), 1.0, agua);
+	AO_LIGHT_AFFECT = 0.35;
 	if (con_reflejo && agua > 0.01) {
 		RADIANCE = vec4(leer_reflejo(punto, superficie, CAMERA_POSITION_WORLD, VIEW_MATRIX, PROJECTION_MATRIX), agua);
 	}

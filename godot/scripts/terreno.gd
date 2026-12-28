@@ -34,6 +34,7 @@ var _alturas := PackedFloat32Array()
 var _ruido := FastNoiseLite.new()
 var _generado: Node3D
 var _manchas: Image
+var _grumos: Image
 
 
 ## Punto del suelo bajo «punto». Si la escena no tiene terreno, lo devuelve sin cambios.
@@ -134,6 +135,10 @@ func _agua_charco(x: float, z: float) -> float:
 	var hondo := smoothstep(0.1, -1.0, altura(x, z))
 	var mojado := smoothstep(0.62, 0.42, mancha + (0.5 - _parametro(barro, "humedad")) * 0.5 - hondo * 0.3)
 	var nivel := mancha + (0.5 - _parametro(barro, "charcos")) * 0.3 + (0.5 - bajo) * 0.3
+	if _grumos == null:
+		_grumos = (barro.get_shader_parameter("detalle_altura") as Texture2D).get_image()
+		_grumos.decompress()
+	nivel += (_leer(_grumos, x * 0.45, z * 0.45) - 0.645) * 0.12
 	return smoothstep(0.43, 0.39, nivel) * smoothstep(0.3, 0.5, bajo) * smoothstep(0.95, 0.995, normal(x, z).y) * mojado
 
 
