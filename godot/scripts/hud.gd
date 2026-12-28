@@ -44,6 +44,37 @@ func texto_municion() -> String:
 	return "BALAS: %d / %d" % [fusil.municion, fusil.reserva]
 
 
+## La granada peligrosa más cercana al jugador, o null.
+func granada_cercana() -> Granada:
+	var cercana: Granada = null
+	var menor := INF
+	for granada: Granada in get_tree().get_nodes_in_group(Granada.GRUPO):
+		var distancia := granada.global_position.distance_to(jugador.global_position)
+		if distancia < menor and granada.avisa_a(jugador.global_position):
+			cercana = granada
+			menor = distancia
+	return cercana
+
+
+## Una flecha alrededor de la mira indica dónde está; parpadea más deprisa al final.
+func _avisar_granadas(centro: Vector2) -> void:
+	var granada := granada_cercana() if jugador.salud.esta_vivo() else null
+	if granada == null:
+		return
+	var hacia := granada.global_position - jugador.global_position
+	var frente := -jugador.global_basis.z
+	var angulo := Vector2(frente.x, frente.z).angle_to(Vector2(hacia.x, hacia.z))
+	var direccion := Vector2.UP.rotated(angulo)
+	var lado := direccion.orthogonal()
+	var restante := granada.segundos_restantes()
+	var color := Color(1.0, 0.25, 0.1, 1.0 if fposmod(restante * (3.0 if restante > 1.5 else 7.0), 1.0) < 0.6 else 0.35)
+	var base := centro + direccion * 95.0
+	draw_colored_polygon(PackedVector2Array([base + direccion * 26.0, base + lado * 15.0, base - lado * 15.0]), color)
+	var texto := "¡GRANADA!  %d m" % roundi(hacia.length())
+	var ancho := get_theme_default_font().get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	_texto(centro + Vector2(-ancho * 0.5, 150.0), texto, 24, Color(1.0, 0.5, 0.3))
+
+
 func _draw() -> void:
 	var centro := size * 0.5
 	if _aviso_dano > 0.0:
@@ -58,6 +89,7 @@ func _draw() -> void:
 		for esquina: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 			draw_line(centro + esquina * 16.0, centro + esquina * 9.0, Color(1.0, 0.2, 0.1), 2.0)
 
+	_avisar_granadas(centro)
 	_texto(Vector2(30, 40), texto_objetivo(), 20)
 	_texto(Vector2(30, 65), CONTROLES, 15)
 	_subtitulo(nivel.ofensiva.subtitulo)
@@ -73,7 +105,7 @@ func _subtitulo(texto: String) -> void:
 	_texto(Vector2((size.x - ancho) * 0.5, size.y - 90), texto, 22)
 
 
-func _texto(posicion: Vector2, texto: String, tamano: int) -> void:
+func _texto(posicion: Vector2, texto: String, tamano: int, color := Color.WHITE) -> void:
 	var fuente := get_theme_default_font()
 	draw_string_outline(fuente, posicion, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tamano, 5, Color(0, 0, 0, 0.7))
-	draw_string(fuente, posicion, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tamano)
+	draw_string(fuente, posicion, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tamano, color)

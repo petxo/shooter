@@ -14,6 +14,8 @@ const ZANCADA := 0.42
 const SEGUNDOS_CAIDA := 0.75
 const SEGUNDOS_CERROJO := 0.7
 const SEGUNDOS_SILBATO := 2.2
+const SEGUNDOS_ARMAR_BRAZO := 0.8
+const SEGUNDOS_RECOGER_BRAZO := 0.4
 
 @export var tela := Color(0.4, 0.43, 0.36)
 @export var casco := PiezasSoldado.Casco.ACERO
@@ -37,6 +39,7 @@ var _retroceso := 0.0
 var _cerrojo := 0.0
 var _dolor := 0.0
 var _silbato := 0.0
+var _lanzamiento := 0.0
 var _caida := -1.0
 ## 1 cae de espaldas, -1 de bruces.
 var _lado_caida := 1.0
@@ -61,6 +64,7 @@ func _process(delta: float) -> void:
 	_retroceso = move_toward(_retroceso, 0.0, delta * 6.0)
 	_cerrojo = maxf(0.0, _cerrojo - delta)
 	_silbato = maxf(0.0, _silbato - delta)
+	_lanzamiento = maxf(0.0, _lanzamiento - delta)
 	_dolor = move_toward(_dolor, 0.0, delta * 3.5)
 	var rapidez := Vector2(velocidad.x, velocidad.z).length()
 	_marcha = move_toward(_marcha, clampf(rapidez / 4.0, 0.0, 1.0), delta * 6.0)
@@ -83,6 +87,11 @@ func disparar() -> void:
 ## Se lleva el silbato a la boca.
 func silbar() -> void:
 	_silbato = SEGUNDOS_SILBATO
+
+
+## Echa el brazo atrás y lanza cuando han pasado SEGUNDOS_ARMAR_BRAZO.
+func lanzar() -> void:
+	_lanzamiento = SEGUNDOS_ARMAR_BRAZO + SEGUNDOS_RECOGER_BRAZO
 
 
 func encajar_golpe() -> void:
@@ -171,6 +180,14 @@ func _posar() -> void:
 		if lado > 0.0 and _silbato > 0.0:
 			var boca_cara := cuello + mirada * Vector3(0.02, 0.1, -0.15)
 			mano = mano.lerp(boca_cara, smoothstep(0.0, 0.3, minf(_silbato, SEGUNDOS_SILBATO - _silbato + 0.1)))
+		if lado > 0.0 and _lanzamiento > 0.0:
+			var atras := cuello + Vector3(0.34, 0.28, 0.3)
+			var delante := cuello + Vector3(0.2, 0.12, -0.5)
+			if _lanzamiento > SEGUNDOS_RECOGER_BRAZO:
+				var t := 1.0 - (_lanzamiento - SEGUNDOS_RECOGER_BRAZO) / SEGUNDOS_ARMAR_BRAZO
+				mano = mano.lerp(atras, smoothstep(0.0, 0.5, t)).lerp(delante, smoothstep(0.82, 1.0, t))
+			else:
+				mano = delante.lerp(mano, smoothstep(1.0, 0.0, _lanzamiento / SEGUNDOS_RECOGER_BRAZO))
 		if caido > 0.0:
 			var suelta := cadera + tronco * Vector3(lado * 0.55, 0.3 + 0.2 * lado, 0.0)
 			suelta.y = _suelo(suelta) + 0.06

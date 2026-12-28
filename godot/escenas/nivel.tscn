@@ -594,19 +594,23 @@ position = Vector3(6.5, 0, -22.7)
 [node name="TrincheraIzquierda" parent="Soldados" instance=ExtResource("soldado")]
 position = Vector3(-7.6, 0, -31.5)
 punteria = 0.35
+granadas = 1
 
 [node name="TrincheraCentro" parent="Soldados" instance=ExtResource("soldado")]
 position = Vector3(0, 0, -31.5)
 punteria = 0.35
+granadas = 1
 
 [node name="TrincheraDerecha" parent="Soldados" instance=ExtResource("soldado")]
 position = Vector3(9, 0, -31.5)
 punteria = 0.35
+granadas = 1
 
 [node name="TrincheraFondo" parent="Soldados" instance=ExtResource("soldado")]
 position = Vector3(5.7, 0, -35.25)
 radio_defensa = 3.0
 punteria = 0.35
+granadas = 1
 
 [node name="Limites" type="StaticBody3D" parent="."]
 collision_layer = 16

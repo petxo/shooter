@@ -25,7 +25,7 @@ func _ejecutar() -> void:
 		"basico": _probar_basico, "companero": _probar_companero, "soldados": _probar_soldados,
 		"fusil": _probar_fusil, "ambiente": _probar_ambiente, "terreno": _probar_terreno,
 		"trinchera": _probar_trinchera, "asalto": _probar_asalto,
-		"granadas": _probar_granadas,
+		"granadas": _probar_granadas, "defensa": _probar_defensa,
 	}
 	# El ratón solo se puede capturar con ventana.
 	if _capturar:
@@ -388,12 +388,7 @@ func _probar_trinchera() -> void:
 	await _esperar(0.5)
 	Input.action_press("avanzar")
 	var fuera := await _hasta(func() -> bool:
-		var camino := NavigationServer3D.map_get_path(jugador.get_world_3d().navigation_map,
-			jugador.global_position, Vector3(0.5, 0, 0), true)
-		for punto in camino:
-			if Vector2(punto.x - jugador.position.x, punto.z - jugador.position.z).length() > 0.5:
-				jugador.rotation.y = atan2(jugador.position.x - punto.x, jugador.position.z - punto.z)
-				break
+		_encarar_camino(jugador, Vector3(0.5, 0, 0))
 		return jugador.global_position.z < 1.0, 14.0)
 	Input.action_release("avanzar")
 	_comprobar(fuera and jugador.salud.actual > 70, "se sale andando por la rampa")
@@ -522,6 +517,60 @@ func _probar_granadas() -> void:
 	await _captura("27_granada_explota")
 
 
+## Granadas que lanzan los defensores.
+func _probar_defensa() -> void:
+	var hay_granada := func() -> bool: return not get_nodes_in_group(Granada.GRUPO).is_empty()
+	for escapa: bool in [false, true]:
+		var defensor := await _preparar_defensa()
+		var jugador := _nivel.jugador
+		var hud := _nivel.get_node("Interfaz/HUD")
+		var arma_brazo := await _hasta(func() -> bool: return defensor._lanzando > 0.0, 15.0)
+		_comprobar(arma_brazo and not hay_granada.call(), "echa el brazo atrás antes de lanzar")
+		await _esperar(0.6)
+		await _captura("28_defensor_lanza")
+		await _hasta(hay_granada, 1.0)
+		var granada: Granada = get_first_node_in_group(Granada.GRUPO)
+		_comprobar(granada != null and hud.granada_cercana() == granada, "se avisa al jugador en cuanto sale")
+		await _esperar(2.0)
+		_comprobar(is_instance_valid(granada) and granada.global_position.distance_to(jugador.global_position) < 4.0, "cae cerca del jugador")
+		await _captura("29_aviso_granada")
+		if escapa:
+			# Reacciona cuando ya ha caído y dobla la esquina.
+			Input.action_press("avanzar")
+			await _hasta(func() -> bool:
+				_encarar_camino(jugador, Vector3(-7.2, -1.6, -35.4))
+				return not hay_granada.call(), 3.0)
+			Input.action_release("avanzar")
+		else:
+			await _esperar(2.8)
+		if escapa:
+			_comprobar(jugador.salud.actual > 60, "da tiempo a escapar (%d)" % jugador.salud.actual)
+		else:
+			_comprobar(jugador.salud.actual < 100, "quien se queda resulta herido (%d)" % jugador.salud.actual)
+			_comprobar(defensor.granadas == 0, "gasta la que llevaba")
+
+	var abatido := await _preparar_defensa()
+	await _hasta(func() -> bool: return abatido._lanzando > 0.0, 15.0)
+	abatido.salud.recibir_dano(100)
+	await _esperar(1.5)
+	_comprobar(not hay_granada.call(), "si cae antes de lanzar, no hay granada")
+
+
+## Un defensor en la trinchera y el jugador en el tramo izquierdo, donde no se ven.
+func _preparar_defensa() -> SoldadoEnemigo:
+	await _cargar()
+	_nivel.get_node("Companero").queue_free()
+	_nivel.ametralladora.set_physics_process(false)
+	var defensor: SoldadoEnemigo = _nivel.get_node("Soldados/TrincheraCentro")
+	for soldado in _nivel.get_node("Soldados").get_children():
+		if soldado != defensor:
+			soldado.queue_free()
+	defensor.error_lanzamiento = 0.0
+	_colocar(_nivel.jugador, Vector3(-9.0, 0, -31.4))
+	_nivel.jugador.rotation = Vector3(0, -PI / 2, 0)
+	return defensor
+
+
 func _soltar(punto: Vector3) -> Granada:
 	var granada: Granada = load("res://escenas/granada.tscn").instantiate()
 	_nivel.add_child(granada)
@@ -571,6 +620,16 @@ func _probar_terreno() -> void:
 	await _esperar(1.8)
 	Input.action_release("retroceder")
 	_comprobar(jugador.global_position.z > antes.z + 4.5, "se puede salir del cráter andando")
+
+
+## Gira al jugador hacia el siguiente punto del camino, para llevarlo andando hasta «destino».
+func _encarar_camino(jugador: Jugador, destino: Vector3) -> void:
+	var camino := NavigationServer3D.map_get_path(
+		jugador.get_world_3d().navigation_map, jugador.global_position, destino, true)
+	for punto in camino:
+		if Vector2(punto.x - jugador.position.x, punto.z - jugador.position.z).length() > 0.5:
+			jugador.rotation.y = atan2(jugador.position.x - punto.x, jugador.position.z - punto.z)
+			return
 
 
 ## Pone a alguien sobre el terreno en ese punto del mapa.

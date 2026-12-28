@@ -15,6 +15,8 @@ const ALTURA_METRALLA := 0.3
 ## Lo que tardan los soldados en darse cuenta. Con la mecha, decide si les da tiempo a escapar.
 @export var segundos_aviso := 1.6
 
+## La ha lanzado un enemigo: se avisa al jugador desde que sale de la mano.
+var enemiga := false
 ## Recibe si la explosión ha herido a algún enemigo.
 var al_estallar := Callable()
 
@@ -28,6 +30,46 @@ static func amenaza(nodo: Node3D, punto: Vector3) -> bool:
 		if granada._edad >= granada.segundos_aviso and granada._alcanza(punto + Vector3.UP * Soldado.ALTURA_AGACHADO) > 0.0:
 			return true
 	return false
+
+
+## Velocidad con la que hay que lanzarla para que caiga en «hasta» con esa inclinación, en grados.
+## Vector3.ZERO si no se puede.
+static func impulso(desde: Vector3, hasta: Vector3, inclinacion: float) -> Vector3:
+	var plano := Vector3(hasta.x - desde.x, 0.0, hasta.z - desde.z)
+	var lejos := plano.length()
+	var angulo := deg_to_rad(inclinacion)
+	var caida := lejos * tan(angulo) - (hasta.y - desde.y)
+	if caida <= 0.0 or lejos < 0.1:
+		return Vector3.ZERO
+	var gravedad: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+	var rapidez := lejos / cos(angulo) * sqrt(gravedad / (2.0 * caida))
+	return (plano / lejos * cos(angulo) + Vector3.UP * sin(angulo)) * rapidez
+
+
+## Indica si el arco llega a su destino sin chocar antes con nada.
+static func arco_libre(nodo: Node3D, desde: Vector3, hasta: Vector3, velocidad: Vector3) -> bool:
+	const TRAMOS := 12
+	var gravedad: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+	var duracion := Vector2(hasta.x - desde.x, hasta.z - desde.z).length() / Vector2(velocidad.x, velocidad.z).length()
+	var anterior := desde
+	# El último tramo se salta: ahí es donde tiene que tocar el suelo.
+	for i in range(1, TRAMOS):
+		var t := duracion * i / TRAMOS
+		var punto := desde + velocidad * t + Vector3.DOWN * gravedad * t * t * 0.5
+		if not Vision.libre(nodo, anterior, punto):
+			return false
+		anterior = punto
+	return true
+
+
+## Indica si hay que avisar a quien está en ese punto.
+func avisa_a(punto: Vector3) -> bool:
+	var distancia := global_position.distance_to(punto)
+	return distancia < radio * 2.5 if enemiga else _edad > 0.6 and distancia < radio
+
+
+func segundos_restantes() -> float:
+	return segundos_mecha - _edad
 
 
 func _ready() -> void:
@@ -45,7 +87,7 @@ func _physics_process(delta: float) -> void:
 func _al_rebotar(_cuerpo: Node) -> void:
 	if _espera_rebote <= 0.0 and linear_velocity.length() > 1.0:
 		_espera_rebote = 0.15
-		Sonidos.reproducir(get_parent(), Sonidos.IMPACTO_TIERRA, global_position, -12.0)
+		Sonidos.reproducir(get_parent(), Sonidos.IMPACTO_TIERRA, global_position, -5.0 if enemiga else -12.0)
 
 
 ## Fracción del daño que llega a un punto: 0 si está lejos o lo tapa el escenario.
