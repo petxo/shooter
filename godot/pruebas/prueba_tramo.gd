@@ -25,6 +25,7 @@ func _ejecutar() -> void:
 		"basico": _probar_basico, "companero": _probar_companero, "soldados": _probar_soldados,
 		"fusil": _probar_fusil, "ambiente": _probar_ambiente, "terreno": _probar_terreno,
 		"trinchera": _probar_trinchera, "asalto": _probar_asalto,
+		"granadas": _probar_granadas,
 	}
 	# El ratón solo se puede capturar con ventana.
 	if _capturar:
@@ -450,6 +451,86 @@ func _probar_asalto() -> void:
 		Input.action_release("avanzar")
 		_comprobar(jugador.global_position.y < -1.4 and jugador.global_position.z < -30.0,
 			"se entra andando por la rampa %s" % ("izquierda" if lado < 0.0 else "derecha"))
+
+
+func _probar_granadas() -> void:
+	await _cargar()
+	var jugador := _nivel.jugador
+	_nivel.get_node("Companero").queue_free()
+	_nivel.ametralladora.set_physics_process(false)
+	var blanco: SoldadoEnemigo = _nivel.get_node("Soldados/TrincheraCentro")
+	for soldado in _nivel.get_node("Soldados").get_children():
+		if soldado != blanco:
+			soldado.queue_free()
+	blanco.set_physics_process(false)
+
+	# El soldado está al otro lado de la revuelta: solo se le alcanza por encima.
+	_colocar(blanco, Vector3(-1.2, 0, -34.4))
+	_colocar(jugador, Vector3(2.6, 0, -34.6))
+	await _esperar(0.3)
+	_comprobar(not blanco.ve_a(jugador), "hay una pared entre el jugador y el soldado")
+	jugador.rotation = Vector3(0, PI / 2, 0)
+	jugador.camara.rotation.x = deg_to_rad(76)
+	_comprobar(jugador.lanzar_granada() and jugador.granadas == 3, "lanza una granada")
+	_comprobar(not jugador.disparar() and not jugador.lanzar_granada(), "mientras lanza no dispara")
+	var sale := await _hasta(func() -> bool: return not get_nodes_in_group(Granada.GRUPO).is_empty(), 0.6)
+	var granada: Granada = get_first_node_in_group(Granada.GRUPO)
+	_comprobar(sale and granada.linear_velocity.y > 8.0, "sale hacia donde se mira")
+	await _esperar(0.7)
+	_comprobar(jugador.fusil.estado == Fusil.Estado.LISTO, "recupera el fusil")
+	await _esperar(2.1)
+	_comprobar(granada.global_position.y > Terreno.suelo(granada, granada.global_position).y, "se queda sobre el suelo")
+	await _esperar(0.4)
+	_comprobar(not is_instance_valid(granada) and not blanco.salud.esta_vivo(), "abate al soldado tras la esquina")
+
+	# Las paredes paran la metralla.
+	await _cargar()
+	jugador = _nivel.jugador
+	_quitar_soldados()
+	_nivel.get_node("Companero").queue_free()
+	_nivel.ametralladora.set_physics_process(false)
+	_colocar(jugador, Vector3(4.5, 0, -10.2))
+	_detonar(Vector3(4.5, 0, -13.5))
+	await _esperar(0.1)
+	_comprobar(jugador.salud.actual == 100, "un muro protege de la explosión")
+	_detonar(Vector3(4.5, 0, -6.0))
+	await _esperar(0.1)
+	_comprobar(jugador.salud.actual < 100 and jugador.salud.esta_vivo(), "de cerca, también hiere al jugador")
+	jugador.granadas = 0
+	_comprobar(not jugador.lanzar_granada(), "sin granadas no lanza")
+
+	# Un soldado a cubierto huye de la que cae a su lado.
+	await _cargar()
+	var alerta: SoldadoEnemigo = _nivel.get_node("Soldados/Izquierdo")
+	_nivel.get_node("Companero").queue_free()
+	await _hasta(func() -> bool: return alerta.estado == Soldado.Estado.CUBIERTO, 3.0)
+	var cobertura := alerta._cobertura
+	_soltar(cobertura.global_position + Vector3(1.5, 0.3, -0.5))
+	var huye := await _hasta(func() -> bool: return alerta._cobertura != cobertura, 2.4)
+	_comprobar(huye, "el soldado huye de la granada")
+
+	await _cargar()
+	_nivel.ametralladora.set_physics_process(false)
+	_colocar(_nivel.jugador, Vector3(3.2, 0, -21))
+	_nivel.jugador.rotation = Vector3.ZERO
+	_quitar_soldados()
+	await _esperar(0.3)
+	_nivel.jugador.lanzar_granada()
+	await _esperar(0.45)
+	await _captura("26_granada_lanzada")
+	await _esperar(2.98)
+	await _captura("27_granada_explota")
+
+
+func _soltar(punto: Vector3) -> Granada:
+	var granada: Granada = load("res://escenas/granada.tscn").instantiate()
+	_nivel.add_child(granada)
+	granada.global_position = punto
+	return granada
+
+
+func _detonar(punto: Vector3) -> void:
+	_soltar(Terreno.suelo(_nivel, punto) + Vector3.UP * 0.1)._edad = 10.0
 
 
 func _objetivo(nivel: Nivel) -> String:

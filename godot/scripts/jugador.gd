@@ -6,6 +6,9 @@ signal enemigo_alcanzado
 
 const CAPA_ESCENARIO := 1
 const CAPA_ENEMIGOS := 4
+const GRANADA := preload("res://escenas/granada.tscn")
+## Desde que se pulsa la tecla hasta que la granada sale de la mano.
+const SEGUNDOS_LANZAR := 0.35
 const ALTURA_CAIDA := -10.0
 ## Alturas del cuerpo y de los ojos, de pie y agachado.
 const CUERPO_DE_PIE := 1.76
@@ -21,10 +24,15 @@ const OJOS_AGACHADO := 0.92
 @export var velocidad_agachado := 0.45
 ## Grados de giro por píxel de ratón.
 @export var sensibilidad_raton := 0.12
+@export var granadas := 4
+@export var velocidad_granada := 12.0
+## Impulso extra hacia arriba, para que mirando al frente describa un arco.
+@export var elevacion_granada := 3.0
 
 var _gravedad: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 ## 0 de pie, 1 agachado.
 var _postura := 0.0
+var _espera_granada := 0.0
 var _temblor := 0.0
 var _fase_temblor := 0.0
 
@@ -62,6 +70,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 		disparar()
 	elif evento.is_action_pressed("recargar"):
 		fusil.recargar()
+	elif evento.is_action_pressed("granada"):
+		lanzar_granada()
 
 
 func _process(delta: float) -> void:
@@ -80,6 +90,10 @@ func _physics_process(delta: float) -> void:
 	camara.fov = lerpf(_campo_vision, fusil.arma.campo_vision_apuntado, smoothstep(0.0, 1.0, fusil.apuntado))
 
 	_ajustar_postura(delta)
+	if _espera_granada > 0.0 and salud.esta_vivo():
+		_espera_granada -= delta
+		if _espera_granada <= 0.0:
+			_soltar_granada()
 
 	var entrada := Vector2.ZERO
 	if salud.esta_vivo():
@@ -173,6 +187,36 @@ func disparar() -> bool:
 	Sonidos.reproducir(mundo, Sonidos.DISPARO_FUSIL, boca)
 	girar(randf_range(-arma.retroceso_lateral, arma.retroceso_lateral), arma.retroceso_vertical)
 	return true
+
+
+## Empieza el lanzamiento si quedan granadas y el fusil está listo. Devuelve si lo ha hecho.
+func lanzar_granada() -> bool:
+	if not salud.esta_vivo() or granadas == 0 or not fusil.apartar():
+		return false
+	granadas -= 1
+	_espera_granada = SEGUNDOS_LANZAR
+	# El chasquido del seguro.
+	Sonidos.reproducir(self, Sonidos.CERROJO_ABRIR, camara.global_position, -4.0)
+	return true
+
+
+func _soltar_granada() -> void:
+	var mano := camara.global_transform * Vector3(-0.2, 0.05, -0.45)
+	# Pegado a una pared, la mano quedaría al otro lado.
+	if not Vision.libre(self, camara.global_position, mano):
+		mano = camara.global_position
+	var granada: Granada = GRANADA.instantiate()
+	granada.al_estallar = func(hiere: bool) -> void:
+		if hiere:
+			enemigo_alcanzado.emit()
+	get_parent().add_child(granada)
+	granada.global_position = mano
+	granada.linear_velocity = velocidad_lanzamiento()
+	granada.angular_velocity = camara.global_basis.x * -9.0
+
+
+func velocidad_lanzamiento() -> Vector3:
+	return -camara.global_basis.z * velocidad_granada + Vector3.UP * elevacion_granada + Vector3(velocity.x, 0.0, velocity.z) * 0.5
 
 
 ## Dirección de la vista con el desvío propio de disparar desde la cadera o apuntando.

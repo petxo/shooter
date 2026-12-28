@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/granada.gd" id="granada"]
+
+[sub_resource type="PhysicsMaterial" id="rebote"]
+friction = 0.9
+bounce = 0.25
+
+[sub_resource type="SphereShape3D" id="esfera"]
+radius = 0.07
+
+[sub_resource type="StandardMaterial3D" id="hierro"]
+albedo_color = Color(0.2, 0.21, 0.18, 1)
+metallic = 0.4
+roughness = 0.6
+
+[sub_resource type="SphereMesh" id="cuerpo"]
+material = SubResource("hierro")
+radius = 0.055
+height = 0.13
+radial_segments = 8
+rings = 4
+
+[sub_resource type="CylinderMesh" id="espoleta"]
+material = SubResource("hierro")
+top_radius = 0.016
+bottom_radius = 0.02
+height = 0.05
+radial_segments = 6
+rings = 0
+
+[node name="Granada" type="RigidBody3D"]
+collision_layer = 0
+mass = 0.7
+physics_material_override = SubResource("rebote")
+continuous_cd = true
+contact_monitor = true
+max_contacts_reported = 1
+linear_damp = 0.1
+angular_damp = 5.0
+script = ExtResource("granada")
+
+[node name="Colision" type="CollisionShape3D" parent="."]
+shape = SubResource("esfera")
+
+[node name="Cuerpo" type="MeshInstance3D" parent="."]
+mesh = SubResource("cuerpo")
+
+[node name="Espoleta" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.08, 0)
+mesh = SubResource("espoleta")

@@ -164,6 +164,7 @@ func _sirve(punto: PuntoCobertura) -> bool:
 	return punto.libre_para(self) \
 		and punto.global_position.distance_to(_rival.global_position) > distancia_minima_rival \
 		and punto.protege_de(_rival.punto_apuntado()) \
+		and not Granada.amenaza(self, punto.global_position) \
 		and _punto_permitido(punto)
 
 

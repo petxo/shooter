@@ -37,6 +37,7 @@ Las sensaciones de juego (peso del fusil, ritmo, tensión) solo las puede valida
 - `scripts/nivel.gd`: estado del objetivo y reinicio.
 - `scripts/jugador.gd`: movimiento, cámara y disparo por rayo.
 - `scripts/fusil.gd` + `escenas/fusil.tscn`: fusil en pantalla. Munición, cerrojo, recarga, apuntado y su animación por código. El origen del nodo es la línea de mira. Sus materiales usan `z_clip_scale` para no atravesar paredes.
+- `scripts/granada.gd` + `escenas/granada.tscn`: cuerpo rígido con mecha; hiere a ambos bandos, no a través del escenario. Se lanza con G (`jugador.lanzar_granada()`), con el fusil en `Estado.APARTADO`. Alcance, cantidad y arco se ajustan en `jugador.gd`; daño, radio y mecha, en la escena. Los soldados descartan las coberturas que `Granada.amenaza()` da por peligrosas y se van a otra.
 - `scripts/arma.gd` + `datos/*.tres`: cada arma es una ficha de datos (`Resource`). Un arma nueva es un `.tres`, no código.
 - `scripts/salud.gd`: componente reutilizable. Todo cuerpo con un nodo hijo `Salud` puede recibir daño; emite `herido` y `agotada`.
 - `scripts/ametralladora.gd`: dispara al aliado visible más cercano. Quien le dispara retiene su atención 2 s aunque se esconda.

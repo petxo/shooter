@@ -3,12 +3,14 @@ extends Node3D
 ## Fusil del jugador: munición, cerrojo, recarga y animación por código. El origen del nodo está en
 ## la línea de mira, así que al apuntar basta con centrarlo delante de la cámara.
 
-enum Estado { LISTO, CERROJO, RECARGA }
+## En APARTADO se baja para dejar una mano libre, como al lanzar una granada.
+enum Estado { LISTO, CERROJO, RECARGA, APARTADO }
 
 const POSE_CADERA := Vector3(0.15, -0.13, -0.4)
 const POSE_APUNTADO := Vector3(0.0, 0.0, -0.46)
 const GIRO_PALANCA := deg_to_rad(70.0)
 const RECORRIDO_CERROJO := 0.09
+const SEGUNDOS_APARTADO := 0.9
 
 @export var arma: Arma
 
@@ -54,13 +56,20 @@ func recargar() -> bool:
 	return true
 
 
+func apartar() -> bool:
+	if estado != Estado.LISTO:
+		return false
+	_empezar(Estado.APARTADO)
+	return true
+
+
 ## Desvío actual de la bala, en grados.
 func dispersion() -> float:
 	return lerpf(arma.dispersion_cadera, arma.dispersion_apuntado, apuntado)
 
 
 func actualizar(delta: float, quiere_apuntar: bool, velocidad: float) -> void:
-	var objetivo := 1.0 if quiere_apuntar and estado != Estado.RECARGA else 0.0
+	var objetivo := 1.0 if quiere_apuntar and estado != Estado.RECARGA and estado != Estado.APARTADO else 0.0
 	apuntado = move_toward(apuntado, objetivo, delta / arma.segundos_apuntar)
 	_retroceso = move_toward(_retroceso, 0.0, delta * 5.0)
 	_fase_paso += velocidad * delta * 2.2
@@ -79,6 +88,10 @@ func actualizar(delta: float, quiere_apuntar: bool, velocidad: float) -> void:
 				var cartuchos := mini(arma.capacidad - municion, reserva)
 				municion += cartuchos
 				reserva -= cartuchos
+			if _progreso >= 1.0:
+				estado = Estado.LISTO
+		Estado.APARTADO:
+			_progreso = minf(1.0, _progreso + delta / SEGUNDOS_APARTADO)
 			if _progreso >= 1.0:
 				estado = Estado.LISTO
 	_animar(velocidad)
@@ -104,6 +117,7 @@ func _animar(velocidad: float) -> void:
 	var corredera := 0.0
 	var manejo := 0.0
 	var bajado := 0.0
+	var apartado := 0.0
 	_peine.visible = false
 	match estado:
 		Estado.CERROJO:
@@ -117,6 +131,8 @@ func _animar(velocidad: float) -> void:
 			# El peine de cartuchos entra desde arriba con el cerrojo abierto.
 			_peine.visible = _progreso > 0.3 and _progreso < 0.68
 			_peine.position.y = lerpf(0.12, 0.0, _tramo(0.35, 0.6))
+		Estado.APARTADO:
+			apartado = _tramo(0.0, 0.3) - _tramo(0.6, 1.0)
 
 	_cerrojo.rotation.z = _giro_palanca_inicial + palanca * GIRO_PALANCA
 	_cerrojo.position.z = corredera * RECORRIDO_CERROJO
@@ -127,9 +143,10 @@ func _animar(velocidad: float) -> void:
 	pose += Vector3(sin(_fase_paso) * balanceo, -absf(cos(_fase_paso)) * balanceo, 0.0)
 	pose += Vector3(0.0, 0.01, 0.07) * _retroceso
 	pose += Vector3(0.0, -0.025, 0.02) * manejo + Vector3(-0.03, -0.03, 0.06) * bajado
+	pose += Vector3(0.05, -0.16, 0.08) * apartado
 	position = pose
 	rotation_degrees = Vector3(
-		_retroceso * 3.0 + manejo * 2.0 + bajado * 14.0,
+		_retroceso * 3.0 + manejo * 2.0 + bajado * 14.0 - apartado * 16.0,
 		lerpf(1.5, 0.0, mira),
 		manejo * 8.0 + bajado * 22.0)
 

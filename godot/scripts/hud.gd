@@ -3,7 +3,7 @@ extends Control
 
 const DURACION_DANO := 0.15
 const DURACION_IMPACTO := 0.3
-const CONTROLES := "WASD mover | Clic izq. disparar | Clic der. apuntar | R recargar | Ctrl agacharse | Espacio saltar | Intro reiniciar | Esc soltar ratón"
+const CONTROLES := "WASD mover | Clic izq. disparar | Clic der. apuntar | R recargar | G granada | Ctrl agacharse | Espacio saltar | Intro reiniciar | Esc soltar ratón"
 
 @export var nivel: Nivel
 @export var jugador: Jugador
@@ -63,6 +63,7 @@ func _draw() -> void:
 	_subtitulo(nivel.ofensiva.subtitulo)
 	_texto(Vector2(30, size.y - 35), "SALUD: %d" % jugador.salud.actual, 24)
 	_texto(Vector2(size.x - 210, size.y - 35), texto_municion(), 24)
+	_texto(Vector2(size.x - 210, size.y - 65), "GRANADAS: %d" % jugador.granadas, 18)
 
 
 func _subtitulo(texto: String) -> void:
