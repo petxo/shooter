@@ -33,6 +33,7 @@ var _filas := 0
 var _alturas := PackedFloat32Array()
 var _ruido := FastNoiseLite.new()
 var _generado: Node3D
+var _manchas: Image
 
 
 ## Punto del suelo bajo «punto». Si la escena no tiene terreno, lo devuelve sin cambios.
@@ -100,6 +101,66 @@ func _trincheras() -> Array[Node]:
 ## Indica si un punto cae en una trinchera o a menos de «margen» de ella.
 func cerca_de_trinchera(x: float, z: float, margen: float) -> bool:
 	return _trincheras().any(func(t: Trinchera) -> bool: return t.distancia(x, z) < t.ancho * 0.5 + margen)
+
+
+## Sitios bajos y llanos, donde barro.gdshader puede poner agua.
+func encharcable(x: float, z: float) -> bool:
+	var c := clampi(roundi((x - zona.position.x) / PASO), 0, _columnas - 1)
+	var f := clampi(roundi((z - zona.position.y) / PASO), 0, _filas - 1)
+	return _hundimiento(c, f) > 0.0 and normal(x, z).y > 0.96
+
+
+## Altura del agua sobre un punto del suelo, o -INF si está seco.
+func nivel_agua(punto: Vector3) -> float:
+	for crater: Crater in find_children("*", "Crater", false):
+		var nivel := _nivel_crater(crater)
+		var lejos := Vector2(punto.x - crater.position.x, punto.z - crater.position.z).abs()
+		if crater.con_agua and maxf(lejos.x, lejos.y) < crater.radio * 0.6 and punto.y < nivel:
+			return nivel
+	return punto.y if _agua_charco(punto.x, punto.z) > 0.5 else -INF
+
+
+## La misma cuenta que hace barro.gdshader para dibujar los charcos.
+func _agua_charco(x: float, z: float) -> float:
+	var barro := material as ShaderMaterial
+	var textura := barro.get_shader_parameter("manchas") as Texture2D
+	if _manchas == null and textura != null:
+		# El motor genera el ruido en segundo plano: al principio puede no estar.
+		_manchas = textura.get_image()
+	if _manchas == null:
+		return 0.0
+	var mancha := _leer(_manchas, x * 0.031, z * 0.031) * 0.65 + _leer(_manchas, z * 0.113 + 0.37, x * 0.113 + 0.37) * 0.35
+	var bajo := _bajo(x, z)
+	var hondo := smoothstep(0.1, -1.0, altura(x, z))
+	var mojado := smoothstep(0.62, 0.42, mancha + (0.5 - _parametro(barro, "humedad")) * 0.5 - hondo * 0.3)
+	var nivel := mancha + (0.5 - _parametro(barro, "charcos")) * 0.3 + (0.5 - bajo) * 0.3
+	return smoothstep(0.43, 0.39, nivel) * smoothstep(0.3, 0.5, bajo) * smoothstep(0.95, 0.995, normal(x, z).y) * mojado
+
+
+func _parametro(barro: ShaderMaterial, nombre: String) -> float:
+	var valor: Variant = barro.get_shader_parameter(nombre)
+	return 0.5 if valor == null else float(valor)
+
+
+func _leer(imagen: Image, u: float, v: float) -> float:
+	return imagen.get_pixel(int(fposmod(u, 1.0) * imagen.get_width()), int(fposmod(v, 1.0) * imagen.get_height())).r
+
+
+## Verde del color de vértice, interpolado.
+func _bajo(x: float, z: float) -> float:
+	var c := clampf((x - zona.position.x) / PASO, 0.0, _columnas - 1.001)
+	var f := clampf((z - zona.position.y) / PASO, 0.0, _filas - 1.001)
+	var valor := func(dc: int, df: int) -> float: return smoothstep(-0.05, 0.12, _hundimiento(int(c) + dc, int(f) + df))
+	return lerpf(lerpf(valor.call(0, 0), valor.call(1, 0), c - int(c)), lerpf(valor.call(0, 1), valor.call(1, 1), c - int(c)), f - int(f))
+
+
+func _nivel_crater(crater: Crater) -> float:
+	return altura(crater.position.x, crater.position.z) + crater.profundidad * 0.16
+
+
+## Mallas del suelo y del agua de los cráteres.
+func mallas() -> Array[Node]:
+	return _generado.get_children()
 
 
 ## Triángulos dentro de «limites», para calcular la navegación.
@@ -284,7 +345,7 @@ func _agregar_charco(crater: Crater) -> void:
 	agua.mesh = plano
 	_generado.add_child(agua)
 	agua.position = Vector3(crater.position.x,
-		altura(crater.position.x, crater.position.z) + crater.profundidad * 0.16, crater.position.z)
+		_nivel_crater(crater), crater.position.z)
 
 
 func _apoyar_nodos() -> void:

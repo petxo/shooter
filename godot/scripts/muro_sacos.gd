@@ -26,4 +26,4 @@ func _construir(destino: Node3D, azar: RandomNumberGenerator) -> void:
 				var giro := Vector3(azar.randf_range(-0.05, 0.05), azar.randf_range(-0.1, 0.1), azar.randf_range(-0.05, 0.05))
 				posiciones.append(Formas.colocar(posicion, giro, Vector3(ancho * 1.08, SACO.y, SACO.z)))
 				colores.append(Formas.variar(COLOR, azar))
-	destino.add_child(Formas.lote(Formas.saco(), posiciones, colores))
+	destino.add_child(Formas.lote(Formas.saco(), posiciones, colores, Formas.Relieve.TELA))

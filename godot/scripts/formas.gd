@@ -5,10 +5,13 @@ class_name Formas
 ## Toma el color de cada copia y le añade manchas y barro con ruido.
 const MATERIAL_SUCIO: ShaderMaterial = preload("res://materiales/sucio.tres")
 
+## Dibujo del relieve en sucio.gdshader.
+enum Relieve { PIEDRA, MADERA, TELA }
+
 static var _saco: ArrayMesh
 static var _roca: ArrayMesh
 static var _bloque: BoxMesh
-static var _agua: StandardMaterial3D
+static var _agua: ShaderMaterial
 
 
 ## Saco terrero de 1×1×1 centrado en el origen: una esfera «cuadrada» de pocos polígonos.
@@ -36,18 +39,16 @@ static func bloque() -> BoxMesh:
 	return _bloque
 
 
-static func material_agua() -> StandardMaterial3D:
+static func material_agua() -> ShaderMaterial:
 	if _agua == null:
-		_agua = StandardMaterial3D.new()
-		_agua.albedo_color = Color(0.16, 0.14, 0.11)
-		_agua.roughness = 0.08
-		_agua.metallic_specular = 0.8
+		_agua = ShaderMaterial.new()
+		_agua.shader = preload("res://materiales/agua.gdshader")
 	return _agua
 
 
 ## Muchas copias de una malla dibujadas de una vez. «suelo» es la altura del terreno en las
 ## coordenadas de «posiciones»; el barro sube desde ahí. Con «a_ras», cada copia está ya en el suelo.
-static func lote(malla: Mesh, posiciones: Array[Transform3D], colores: PackedColorArray, suelo := 0.0, a_ras := false) -> MultiMeshInstance3D:
+static func lote(malla: Mesh, posiciones: Array[Transform3D], colores: PackedColorArray, relieve: Relieve, suelo := 0.0, a_ras := false) -> MultiMeshInstance3D:
 	var copias := MultiMesh.new()
 	copias.transform_format = MultiMesh.TRANSFORM_3D
 	copias.use_colors = true
@@ -57,7 +58,7 @@ static func lote(malla: Mesh, posiciones: Array[Transform3D], colores: PackedCol
 	for i in posiciones.size():
 		copias.set_instance_transform(i, posiciones[i])
 		copias.set_instance_color(i, colores[i])
-		copias.set_instance_custom_data(i, Color(0.25 if a_ras else posiciones[i].origin.y - suelo, 0.0, 0.0))
+		copias.set_instance_custom_data(i, Color(0.25 if a_ras else posiciones[i].origin.y - suelo, float(relieve), 0.0))
 	var instancia := MultiMeshInstance3D.new()
 	instancia.multimesh = copias
 	return instancia

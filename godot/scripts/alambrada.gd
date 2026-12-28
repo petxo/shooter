@@ -22,7 +22,7 @@ func _construir(destino: Node3D, azar: RandomNumberGenerator) -> void:
 		for giro: float in [0.5, -0.5]:
 			estacas.append(Formas.colocar(Vector3(x, 0.45, 0.0), Vector3(giro + azar.randf_range(-0.1, 0.1), 0.0, 0.0), Vector3(0.07, 1.25, 0.07)))
 			colores.append(Formas.variar(Color(0.3, 0.23, 0.16), azar))
-	destino.add_child(Formas.lote(Formas.bloque(), estacas, colores))
+	destino.add_child(Formas.lote(Formas.bloque(), estacas, colores, Formas.Relieve.MADERA))
 
 	var linea := PackedVector3Array()
 	var vueltas := tamano.x / 0.32

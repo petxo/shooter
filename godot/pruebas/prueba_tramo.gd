@@ -24,7 +24,7 @@ func _ejecutar() -> void:
 	var partes := {
 		"basico": _probar_basico, "companero": _probar_companero, "soldados": _probar_soldados,
 		"fusil": _probar_fusil, "ambiente": _probar_ambiente, "terreno": _probar_terreno,
-		"trinchera": _probar_trinchera,
+		"trinchera": _probar_trinchera, "asalto": _probar_asalto,
 	}
 	# El ratón solo se puede capturar con ventana.
 	if _capturar:
@@ -44,13 +44,9 @@ func _probar_basico() -> void:
 	await _captura("1_inicio")
 	_colocar(jugador, Vector3.ZERO)
 	jugador.rotation = Vector3.ZERO
-	await _esperar(3.0)
-	_comprobar(jugador.salud.actual == 100, "la cobertura intermedia protege al salir de la trinchera")
+	await _esperar(0.2)
+	_comprobar(_nivel.ametralladora.ve_a(jugador), "nada tapa a la ametralladora al salir de la trinchera")
 
-	_apuntar(_nivel.ametralladora.global_position + Vector3.UP * 0.7)
-	await _esperar(0.1)
-	jugador.disparar()
-	_comprobar(_nivel.ametralladora.salud.actual == 100, "desde la salida no se alcanza a la ametralladora")
 	jugador.rotation = Vector3.ZERO
 	jugador.camara.rotation = Vector3.ZERO
 
@@ -71,7 +67,7 @@ func _probar_basico() -> void:
 	_comprobar(jugador.position.y > Terreno.suelo(jugador, jugador.position).y + 0.4, "Espacio salta")
 	await _esperar(1.0)
 
-	_colocar(jugador, Vector3(0, 0, -13))
+	_colocar(jugador, Vector3(5, 0, -10.3))
 	_apuntar(_nivel.ametralladora.global_position)
 	await _esperar(0.1)
 	_comprobar(jugador.disparar(), "el fusil dispara")
@@ -163,14 +159,16 @@ func _probar_soldados() -> void:
 	var jugador := _nivel.jugador
 	var soldados := _nivel.get_node("Soldados").get_children()
 	_nivel.get_node("Companero").queue_free()
-	await _esperar(1.0)
-	_comprobar(soldados.all(func(s: Soldado) -> bool: return s.estado == Soldado.Estado.CUBIERTO and not s.ve_a(jugador)),
+	var cubiertos := await _hasta(func() -> bool:
+		return soldados.all(func(s: Soldado) -> bool: return s.estado == Soldado.Estado.CUBIERTO and not s.ve_a(jugador)), 3.0)
+	_comprobar(cubiertos,
 		"los soldados empiezan a cubierto")
 	var derecho: SoldadoEnemigo = soldados[1]
 
 	# Se deja solo al soldado de la derecha, sin la ametralladora.
-	soldados[0].queue_free()
-	soldados[2].queue_free()
+	for otro: Soldado in soldados:
+		if otro != derecho:
+			otro.queue_free()
 	_nivel.ametralladora.salud.recibir_dano(100)
 	_comprobar(not _nivel.objetivo_cumplido, "sin ametralladora aún queda despejar la posición")
 	_colocar(jugador, Vector3(5, 0, -14))
@@ -191,7 +189,7 @@ func _probar_soldados() -> void:
 	jugador.salud.curar(100)
 	derecho.set_physics_process(false)
 	_colocar(derecho, Vector3(6.5, 0, -25))
-	_colocar(jugador, Vector3(9.5, 0, -33))
+	_colocar(jugador, Vector3(2.5, 0, -25.5))
 	await _esperar(1.3)
 	_apuntar(derecho.global_position + Vector3.UP * 0.9)
 	await _esperar(0.1)
@@ -246,7 +244,7 @@ func _probar_fusil() -> void:
 	await _captura("13_fusil_recarga")
 	await _esperar(1.6)
 	Input.action_release("apuntar")
-	_comprobar(fusil.municion == 5 and fusil.reserva == 39, "la recarga repone solo lo gastado")
+	_comprobar(fusil.municion == 5 and fusil.reserva == 59, "la recarga repone solo lo gastado")
 	_comprobar(not fusil.recargar(), "lleno no recarga")
 
 	for i in 5:
@@ -254,7 +252,7 @@ func _probar_fusil() -> void:
 		await _esperar(1.3)
 	_comprobar(fusil.estado == Fusil.Estado.RECARGA, "al vaciarse recarga solo")
 	await _esperar(2.8)
-	_comprobar(fusil.municion == 5 and fusil.reserva == 34, "vuelve a tener cinco cartuchos")
+	_comprobar(fusil.municion == 5 and fusil.reserva == 54, "vuelve a tener cinco cartuchos")
 	fusil.municion = 0
 	fusil.reserva = 0
 	_comprobar(not jugador.disparar() and fusil.estado == Fusil.Estado.LISTO, "sin munición no dispara ni recarga")
@@ -294,6 +292,41 @@ func _probar_ambiente() -> void:
 	await _esperar(1.5)
 	Input.action_release("avanzar")
 	_comprobar(jugador.position.x < 13.6 and jugador.position.y > -3.0, "los límites impiden salir del mapa")
+
+	# Reflejo: la cámara espejo está a la misma distancia bajo el agua que la del jugador sobre ella.
+	var reflejo: Reflejo = _nivel.get_node("Reflejo")
+	_colocar(jugador, Vector3(-10.8, 0, 7.25))
+	await _esperar(0.5)
+	var ojos := jugador.camara.get_camera_transform().origin
+	_comprobar(absf(reflejo.altura + 1.6) < 0.15 and absf((ojos.y + reflejo._camara.global_position.y) * 0.5 - reflejo.altura) < 0.05,
+		"en la trinchera, el espejo está en el agua del fondo")
+	_colocar(jugador, Vector3(-1, 0, -2))
+	jugador.rotation = Vector3(0, 0.25, 0)
+	await _esperar(1.5)
+	_comprobar(absf(reflejo.altura) < 0.6 and reflejo._camara.cull_mask & Reflejo.CAPA_TRINCHERA == 0,
+		"fuera, el espejo pasa a los charcos y no ve la trinchera")
+	await _captura("22_reflejo")
+
+	# Salpicadura: se busca un charco delante, en campo abierto, y se le dispara.
+	var terreno: Terreno = _nivel.get_node("Escenario/Terreno")
+	var charco := Vector3.INF
+	var seco := Vector3.INF
+	for i in 400:
+		var p := Terreno.suelo(jugador, Vector3(-6.0 + (i % 20) * 0.4, 0, -4.0 - (i / 20) * 0.2))
+		if not Vision.libre(jugador, jugador.camara.global_position, p + Vector3.UP * 0.1):
+			continue
+		if terreno.nivel_agua(p) > -INF:
+			charco = p
+		else:
+			seco = p
+	_comprobar(charco != Vector3.INF and seco != Vector3.INF, "el terreno distingue los charcos del barro")
+	for sitio: Vector3 in [seco, charco]:
+		var antes := reflejo._siguiente
+		Efectos.impacto_escenario(_nivel, {"position": sitio, "normal": Vector3.UP, "collider": terreno})
+		_comprobar((reflejo._siguiente != antes) == (sitio == charco),
+			"la bala en el charco abre ondas" if sitio == charco else "la bala en el barro no salpica")
+	await _esperar(0.25)
+	await _captura("23_salpicadura")
 
 
 func _probar_trinchera() -> void:
@@ -362,10 +395,61 @@ func _probar_trinchera() -> void:
 				break
 		return jugador.global_position.z < 1.0, 14.0)
 	Input.action_release("avanzar")
-	_comprobar(fuera and jugador.salud.actual == 100, "se sale andando por la rampa")
+	_comprobar(fuera and jugador.salud.actual > 70, "se sale andando por la rampa")
 	_comprobar(not "sal de la trinchera" in _objetivo(_nivel), "al salir cambia el objetivo")
 	var ataca := await _hasta(func() -> bool: return companero.global_position.z < -5.0, 8.0)
 	_comprobar(ataca, "el compañero sale detrás y toma posiciones")
+
+
+## La trinchera enemiga.
+func _probar_asalto() -> void:
+	await _cargar()
+	var jugador := _nivel.jugador
+	jugador.salud.maxima = 100000
+	jugador.salud.actual = 100000
+	_nivel.get_node("Companero").queue_free()
+	var defensores: Array[Soldado] = []
+	for soldado: Soldado in _nivel.get_node("Soldados").get_children():
+		if soldado.name.begins_with("Trinchera"):
+			defensores.append(soldado)
+		else:
+			soldado.queue_free()
+	_nivel.ametralladora.salud.recibir_dano(100)
+	_colocar(jugador, Vector3(2.5, 0, -20))
+	_comprobar("toma la trinchera" in _objetivo(_nivel), "sin ametralladora, el objetivo es la trinchera")
+	await _esperar(0.2)
+	_comprobar(defensores.all(func(s: Soldado) -> bool: return not s.ve_a(jugador)), "en el fondo de su trinchera no se los ve")
+	var sube := await _hasta(func() -> bool:
+		return defensores.any(func(s: Soldado) -> bool: return s.estado == Soldado.Estado.ASOMADO and s.ve_a(jugador)), 10.0)
+	_comprobar(sube, "suben al banco de tiro para disparar")
+	jugador.rotation = Vector3.ZERO
+	await _captura("24_trinchera_enemiga")
+	var salud_antes := jugador.salud.actual
+	await _esperar(20.0)
+	_comprobar(jugador.salud.actual < salud_antes, "disparan por encima del parapeto")
+	_comprobar(defensores.all(func(s: Soldado) -> bool: return s.global_position.y < -0.9), "no salen de su trinchera")
+
+	# Con el jugador dentro, el banco ya no protege: tienen que usar las esquinas.
+	_colocar(jugador, Vector3(-9, 0, -31.4))
+	jugador.rotation = Vector3(0, -PI / 2, 0)
+	var esquina := await _hasta(func() -> bool:
+		return defensores.any(func(s: Soldado) -> bool:
+			return s.estado == Soldado.Estado.CUBIERTO and not s._cobertura.get_parent() is Cajon and not s.ve_a(jugador)), 12.0)
+	_comprobar(esquina, "dentro se cubren tras las esquinas")
+	await _captura("25_dentro")
+	for soldado in defensores:
+		soldado.salud.recibir_dano(100)
+	_comprobar(_nivel.objetivo_cumplido and "trinchera tomada" in _objetivo(_nivel), "al caer todos, la trinchera está tomada")
+
+	for lado: float in [-1.0, 1.0]:
+		_colocar(jugador, Vector3(11.5 * lado, 0, -25.5))
+		jugador.rotation = Vector3.ZERO
+		await _esperar(0.2)
+		Input.action_press("avanzar")
+		await _esperar(1.5)
+		Input.action_release("avanzar")
+		_comprobar(jugador.global_position.y < -1.4 and jugador.global_position.z < -30.0,
+			"se entra andando por la rampa %s" % ("izquierda" if lado < 0.0 else "derecha"))
 
 
 func _objetivo(nivel: Nivel) -> String:

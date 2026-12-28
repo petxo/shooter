@@ -7,6 +7,7 @@ const DISPARO_AMETRALLADORA := preload("res://sonidos/disparo_ametralladora.wav"
 const EXPLOSION_CERCANA := preload("res://sonidos/explosion_cercana.wav")
 const EXPLOSION_LEJANA := preload("res://sonidos/explosion_lejana.wav")
 const IMPACTO_TIERRA := preload("res://sonidos/impacto_tierra.wav")
+const IMPACTO_AGUA := preload("res://sonidos/impacto_agua.wav")
 const IMPACTO_CUERPO := preload("res://sonidos/impacto_cuerpo.wav")
 const IMPACTO_METAL := preload("res://sonidos/impacto_metal.wav")
 const SILBIDO_BALA := preload("res://sonidos/silbido_bala.wav")

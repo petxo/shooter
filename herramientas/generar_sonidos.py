@@ -163,6 +163,15 @@ def main():
         caida.append((0.15 + 0.85 * (t / s) ** 2) * (0.5 * sin(fase) + 0.6 * aire[i]))
     guardar("caida_proyectil", caida, 0.6)
 
+    # Bala en un charco: golpe seco, burbuja cuyo tono sube y gotas que caen después.
+    s = 0.7
+    agua = mezclar((ruido(s, 500, 4500), 1.0, 20), (barrido(s, 260, 820, 14), 0.7, 16), (ruido(s, 90, 500), 0.8, 26))
+    for _ in range(12):
+        inicio, tono = int(azar.uniform(0.15, 0.55) * FRECUENCIA), azar.uniform(900, 2200)
+        for i in range(int(0.035 * FRECUENCIA)):
+            agua[inicio + i] += 0.12 * sin(2 * pi * tono * (1 + i / FRECUENCIA * 9) * i / FRECUENCIA) * exp(-i / FRECUENCIA * 110)
+    guardar("impacto_agua", agua, 0.7)
+
 
 if __name__ == "__main__":
     main()

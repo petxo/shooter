@@ -25,7 +25,7 @@ func _ready() -> void:
 		var giro := Vector3(azar.randf(), azar.randf(), azar.randf()) * TAU
 		sitios.append(Formas.colocar(_sitio(terreno, azar) + Vector3.UP * tamano * 0.15, giro, Vector3.ONE * tamano))
 		colores.append(Formas.variar(Color(0.34, 0.31, 0.27), azar, 0.25))
-	destino.add_child(Formas.lote(Formas.roca(), sitios, colores, 0.0, true))
+	destino.add_child(Formas.lote(Formas.roca(), sitios, colores, Formas.Relieve.PIEDRA, 0.0, true))
 
 	sitios = []
 	colores = PackedColorArray()
@@ -34,7 +34,7 @@ func _ready() -> void:
 		var tamano := Vector3(0.17, 0.04, azar.randf_range(0.6, 1.8))
 		sitios.append(Formas.tumbar(terreno, _sitio(terreno, azar) + Vector3.UP * 0.02, giro, tamano))
 		colores.append(Formas.variar(Color(0.3, 0.24, 0.18), azar, 0.25))
-	destino.add_child(Formas.lote(Formas.bloque(), sitios, colores, 0.0, true))
+	destino.add_child(Formas.lote(Formas.bloque(), sitios, colores, Formas.Relieve.MADERA, 0.0, true))
 
 	# Los tocones no chocan, así que solo van donde no se puede llegar.
 	for i in tocones:

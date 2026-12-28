@@ -252,3 +252,18 @@ apuntar={
 
 common/physics_ticks_per_second=120
 3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+environment/glow/upscale_mode=0
+
+[shader_globals]
+
+altura_reflejo={
+"type": "float",
+"value": 0.0
+}
+reloj_agua={
+"type": "float",
+"value": 0.0
+}

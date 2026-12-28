@@ -33,4 +33,4 @@ static func levantar(destino: Node3D, azar: RandomNumberGenerator, base: Vector3
 		var rama := Transform3D(Basis.from_euler(giro), Vector3(0.0, alto * azar.randf_range(0.5, 0.9), 0.0))
 		piezas.append(tronco * rama * Formas.colocar(Vector3(0.0, largo * 0.5, 0.0), Vector3.ZERO, Vector3(grosor * 0.25, largo, grosor * 0.25)))
 		colores.append(Formas.variar(COLOR, azar, 0.15))
-	destino.add_child(Formas.lote(Formas.bloque(), piezas, colores, base.y))
+	destino.add_child(Formas.lote(Formas.bloque(), piezas, colores, Formas.Relieve.MADERA, base.y))

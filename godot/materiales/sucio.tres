@@ -2,6 +2,9 @@
 
 [ext_resource type="Shader" path="res://materiales/sucio.gdshader" id="sombreador"]
 
+[ext_resource type="Texture2D" path="res://materiales/relieve.tres" id="relieve"]
+[ext_resource type="Texture2D" path="res://materiales/rugosidad.tres" id="rugosidad"]
+
 [sub_resource type="FastNoiseLite" id="ruido"]
 seed = 5
 frequency = 0.012
@@ -16,3 +19,5 @@ noise = SubResource("ruido")
 [resource]
 shader = ExtResource("sombreador")
 shader_parameter/manchas = SubResource("manchas")
+shader_parameter/relieve = ExtResource("relieve")
+shader_parameter/rugosidad = ExtResource("rugosidad")

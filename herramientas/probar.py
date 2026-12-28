@@ -13,7 +13,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "godot")
-PARTES = ["basico", "companero", "soldados", "fusil", "ambiente", "terreno", "trinchera"]
+PARTES = ["basico", "companero", "soldados", "fusil", "ambiente", "terreno", "trinchera", "asalto"]
 A_LA_VEZ = 4
 PLAZO = 120
 # Godot los da al cerrar mientras aún suena algo; no son fallos.

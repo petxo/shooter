@@ -14,10 +14,12 @@ const SACO := Color(0.55, 0.47, 0.34)
 @export var profundidad := 1.6
 ## Tierra acumulada a los lados.
 @export var parapeto := 0.15
-## Rampas que suben hacia -Z. x: centro; y: longitud; z: pared delantera de donde arrancan.
+## Rampas de salida. x: centro; y: longitud, negativa si sube hacia +Z; z: pared de donde arrancan.
 @export var rampas: Array[Vector3] = []
 @export var ancho_rampa := 2.0
 @export var semilla := 5
+## Crea sitios donde cubrirse a cada lado de las esquinas.
+@export var con_coberturas := false
 
 var _generado: Node3D
 
@@ -45,8 +47,9 @@ func excavar(x: float, z: float, altura: float) -> float:
 	var fuera := d - ancho * 0.5
 	var superficie := altura * smoothstep(1.0, 5.0, fuera) + parapeto * smoothstep(2.6, 0.8, fuera)
 	for rampa in rampas:
-		if absf(x - rampa.x) <= ancho_rampa * 0.5 + 0.01 and z <= rampa.z and z >= rampa.z - rampa.y:
-			return lerpf(-profundidad, altura * smoothstep(1.0, 5.0, fuera), (rampa.z - z) / rampa.y)
+		var avance := (rampa.z - z) / rampa.y
+		if absf(x - rampa.x) <= ancho_rampa * 0.5 + 0.01 and avance >= 0.0 and avance <= 1.0:
+			return lerpf(-profundidad, altura * smoothstep(1.0, 5.0, fuera), avance)
 	return superficie
 
 
@@ -59,7 +62,8 @@ func _es_hueco(x: float, z: float) -> bool:
 
 func _es_rampa(x: float, z: float) -> bool:
 	return rampas.any(func(r: Vector3) -> bool:
-		return absf(x - r.x) < ancho_rampa * 0.5 and z < r.z and z > r.z - r.y)
+		var avance := (r.z - z) / r.y
+		return absf(x - r.x) < ancho_rampa * 0.5 and avance > 0.0 and avance < 1.0)
 
 
 ## Lo llama Terreno cuando ya ha calculado las alturas.
@@ -90,8 +94,23 @@ func revestir(terreno: Terreno) -> void:
 					if not _es_rampa(x, z):
 						_ensacar(terreno, borde, hacia, azar, sacos, tonos_sacos)
 	_entarimar(azar, tablas, tonos)
-	_generado.add_child(Formas.lote(Formas.bloque(), tablas, tonos, -profundidad))
-	_generado.add_child(Formas.lote(Formas.saco(), sacos, tonos_sacos, -0.3))
+	_generado.add_child(Formas.lote(Formas.bloque(), tablas, tonos, Formas.Relieve.MADERA, -profundidad))
+	_generado.add_child(Formas.lote(Formas.saco(), sacos, tonos_sacos, Formas.Relieve.TELA, -0.3))
+	if con_coberturas and not Engine.is_editor_hint():
+		_crear_coberturas(terreno)
+
+
+## A cada lado de una esquina, justo antes de ella; al asomarse se ve el tramo siguiente entero.
+func _crear_coberturas(terreno: Terreno) -> void:
+	for i in range(1, curve.point_count - 1):
+		var esquina := curve.get_point_position(i)
+		for vecino: int in [i - 1, i + 1]:
+			var hacia := esquina.direction_to(curve.get_point_position(vecino))
+			var punto := PuntoCobertura.new()
+			punto.asomarse = -hacia * (ancho * 0.5 + 0.4)
+			_generado.add_child(punto)
+			var sitio := esquina + hacia * (ancho * 0.5 + 0.7)
+			punto.position = Vector3(sitio.x, terreno.altura(sitio.x, sitio.z), sitio.z)
 
 
 func _limites() -> Rect2:

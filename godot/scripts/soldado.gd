@@ -325,6 +325,11 @@ func _mover(delta: float) -> void:
 		var hacia := _agente.get_next_path_position() - global_position
 		hacia.y = 0.0
 		deseada = hacia.normalized() * velocidad
+	elif estado == Estado.ASOMADO:
+		# La navegación acaba a medio metro de las paredes; al banco de tiro se sube a pasos cortos.
+		var falta := Vector3(_asomo.x - global_position.x, 0.0, _asomo.z - global_position.z)
+		if falta.length() > 0.08 and falta.length() < 1.0:
+			deseada = falta.limit_length(0.4) / 0.4 * velocidad * 0.5
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z).move_toward(deseada, aceleracion * delta)
 	velocity = Vector3(horizontal.x, velocity.y, horizontal.z)
 	if not is_on_floor():
@@ -338,6 +343,8 @@ func _mover(delta: float) -> void:
 	# El fusil bajo o en alto avisa de si va a disparar.
 	_figura.apuntado = move_toward(_figura.apuntado, 1.0 if encarado else 0.0, 4.0 * delta)
 	_figura.postura = _postura
+	# Subido a un banco de tiro, los pies no siguen el terreno.
+	_figura.pisa_terreno = global_position.y - Terreno.suelo(self, global_position).y < 0.25
 	_figura.velocidad = velocity
 
 

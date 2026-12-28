@@ -2,18 +2,29 @@
 
 [ext_resource type="Script" path="res://scripts/fusil.gd" id="fusil"]
 [ext_resource type="Resource" path="res://datos/fusil_cerrojo.tres" id="arma"]
+[ext_resource type="Texture2D" path="res://materiales/relieve.tres" id="relieve"]
+[ext_resource type="Texture2D" path="res://materiales/rugosidad.tres" id="rugosidad"]
 
 [sub_resource type="StandardMaterial3D" id="madera"]
 albedo_color = Color(0.33, 0.2, 0.11, 1)
 metallic = 0
-roughness = 0.8
+roughness = 0.75
+roughness_texture = ExtResource("rugosidad")
+normal_enabled = true
+normal_scale = 0.6
+normal_texture = ExtResource("relieve")
+uv1_scale = Vector3(16, 16, 1.2)
+uv1_triplanar = true
 use_z_clip_scale = true
 z_clip_scale = 0.2
 
 [sub_resource type="StandardMaterial3D" id="metal"]
 albedo_color = Color(0.2, 0.21, 0.23, 1)
 metallic = 0.6
-roughness = 0.45
+roughness = 0.6
+roughness_texture = ExtResource("rugosidad")
+uv1_scale = Vector3(9, 9, 5)
+uv1_triplanar = true
 use_z_clip_scale = true
 z_clip_scale = 0.2
 

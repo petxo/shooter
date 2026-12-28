@@ -13,5 +13,5 @@ retroceso_lateral = 0.4
 dispersion_cadera = 2.0
 dispersion_apuntado = 0.05
 capacidad = 5
-reserva = 40
+reserva = 60
 segundos_recarga = 2.6

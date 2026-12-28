@@ -27,12 +27,12 @@ func texto_objetivo() -> String:
 	if not jugador.salud.esta_vivo():
 		return "Has caído. Pulsa Intro para volver a intentarlo."
 	if nivel.objetivo_cumplido:
-		return "Objetivo cumplido: posición despejada."
+		return "Objetivo cumplido: trinchera tomada."
 	if nivel.en_trinchera():
 		return nivel.ofensiva.objetivo()
 	if nivel.ametralladora_en_pie():
 		return "Objetivo: flanquea y elimina la ametralladora. Enemigos en pie: %d" % nivel.enemigos_en_pie()
-	return "Objetivo: despeja la posición. Enemigos en pie: %d" % nivel.enemigos_en_pie()
+	return "Objetivo: toma la trinchera enemiga. Enemigos en pie: %d" % nivel.enemigos_en_pie()
 
 
 func texto_municion() -> String:

@@ -1,7 +1,10 @@
 class_name SoldadoEnemigo
 extends Soldado
 ## Defiende los alrededores del sitio donde se coloca en el nivel. Si lo flanquean, cambia de
-## cobertura; si no le queda ninguna, planta cara al descubierto.
+## cobertura; si no le queda ninguna, planta cara al descubierto. Quien defiende una trinchera no
+## sale de ella, ni entra quien está fuera.
+
+const DESNIVEL_MAXIMO := 0.4
 
 ## Distancia máxima a su puesto inicial a la que acepta moverse.
 @export var radio_defensa := 9.0
@@ -10,7 +13,8 @@ extends Soldado
 
 
 func _punto_permitido(punto: PuntoCobertura) -> bool:
-	return _puesto.distance_to(punto.global_position) <= radio_defensa
+	return _puesto.distance_to(punto.global_position) <= radio_defensa \
+		and absf(punto.global_position.y - _puesto.y) < DESNIVEL_MAXIMO
 
 
 func _encara_al_rival() -> bool:

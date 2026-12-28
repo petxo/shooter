@@ -6,6 +6,7 @@ extends Marker3D
 const GRUPO := "coberturas"
 
 ## Desplazamiento hasta el sitio al que asomarse para disparar. También se prueba el lado contrario.
+## La altura es la de lo que haya que pisar, como un banco de tiro.
 @export var asomarse := Vector3(1.75, 0.0, 0.0)
 ## Cobertura que solo tapa agachado: para disparar basta con ponerse de pie.
 @export var baja := false
@@ -35,7 +36,7 @@ func protege_de(origen: Vector3) -> bool:
 ## Sitio al que asomarse para ver «objetivo», o INF si no se ve desde ninguno.
 func asomo_hacia(objetivo: Vector3, alcance: float) -> Vector3:
 	var sitios := [global_position] if baja else [
-		Terreno.suelo(self, global_position + asomarse), Terreno.suelo(self, global_position - asomarse)]
+		Terreno.suelo(self, global_position + asomarse) + Vector3.UP * asomarse.y, Terreno.suelo(self, global_position - asomarse)]
 	for sitio: Vector3 in sitios:
 		var ojos := sitio + Vector3.UP * Soldado.ALTURA_APUNTADO
 		if ojos.distance_to(objetivo) <= alcance and Vision.libre(self, ojos, objetivo):

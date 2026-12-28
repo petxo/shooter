@@ -1,6 +1,6 @@
 class_name Humo
 extends CPUParticles3D
-## Humo continuo. Con los valores por defecto es una columna; también sirve de bruma a ras de suelo.
+## Columna de humo continua.
 ## Es solo visual: los enemigos ven a través de él, así que no conviene tapar con él la zona de combate.
 
 @export var color_humo := Color(0.16, 0.15, 0.14, 0.75)

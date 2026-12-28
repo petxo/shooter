@@ -159,6 +159,13 @@ static func _hacer(construir: Callable) -> ArrayMesh:
 		_material.vertex_color_use_as_albedo = true
 		_material.vertex_color_is_srgb = true
 		_material.roughness = 0.95
+		# Arrugas suaves del paño. Sin UV en las mallas, el dibujo se proyecta por los tres ejes.
+		_material.normal_enabled = true
+		_material.normal_texture = preload("res://materiales/relieve.tres")
+		_material.normal_scale = 0.3
+		_material.roughness_texture = preload("res://materiales/rugosidad.tres")
+		_material.uv1_triplanar = true
+		_material.uv1_scale = Vector3.ONE * 3.0
 	var herramienta := SurfaceTool.new()
 	herramienta.begin(Mesh.PRIMITIVE_TRIANGLES)
 	herramienta.set_smooth_group(-1)
