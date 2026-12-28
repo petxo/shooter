@@ -158,8 +158,8 @@ func _probar_companero() -> void:
 
 
 ## El pie que apoya no resbala, y al caer queda tumbada.
-func _probar_figura_animada() -> void:
-	var figura := FiguraAnimada.new()
+func _probar_figura() -> void:
+	var figura := Figura.new()
 	figura.pisa_terreno = false
 	root.add_child(figura)
 	await process_frame
@@ -187,7 +187,7 @@ func _probar_figura_animada() -> void:
 
 
 func _probar_soldados() -> void:
-	await _probar_figura_animada()
+	await _probar_figura()
 	await _cargar()
 	var jugador := _nivel.jugador
 	var soldados := _nivel.get_node("Soldados").get_children()

@@ -15,7 +15,6 @@
 [ext_resource type="Texture2D" path="res://texturas/barro_arm.jpg" id="barro_arm"]
 [ext_resource type="Texture2D" path="res://texturas/barro_altura.jpg" id="barro_altura"]
 [ext_resource type="Script" path="res://scripts/terreno.gd" id="terreno"]
-[ext_resource type="Script" path="res://scripts/figura_animada.gd" id="figura_animada"]
 [ext_resource type="Script" path="res://scripts/crater.gd" id="crater"]
 [ext_resource type="Script" path="res://scripts/trinchera.gd" id="trinchera"]
 [ext_resource type="Script" path="res://scripts/cajon.gd" id="cajon"]
@@ -597,11 +596,6 @@ tela = Color(0.33, 0.4, 0.52, 1)
 [node name="Izquierdo" parent="Soldados" instance=ExtResource("soldado")]
 position = Vector3(-6.5, 0, -22.7)
 
-[node name="Figura" parent="Soldados/Izquierdo" index="0"]
-script = ExtResource("figura_animada")
-tela = Color(0.43, 0.46, 0.37, 1)
-casco = 1
-
 [node name="Derecho" parent="Soldados" instance=ExtResource("soldado")]
 position = Vector3(6.5, 0, -22.7)
 
@@ -708,4 +702,3 @@ nivel = NodePath("../..")
 jugador = NodePath("../../Jugador")
 
 [editable path="Figurantes/Oficial"]
-[editable path="Soldados/Izquierdo"]

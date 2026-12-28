@@ -2,7 +2,7 @@
 class_name Movimientos
 ## Movimientos capturados de una biblioteca (animaciones/soldado.json, que genera
 ## herramientas/extraer_movimientos.py). No mueven un esqueleto: dan la postura de las articulaciones
-## y figura_animada.gd coloca con ella las piezas del soldado.
+## y figura.gd coloca con ella las piezas del soldado.
 
 class Postura:
 	## Cadera, pies, rodillas, manos y codos (izquierda y derecha). El origen es el del soldado y el

@@ -23,7 +23,7 @@ static var _material: StandardMaterial3D
 static var _hechas := {}
 
 
-## Devuelve las piezas de un uniforme: torso, cabeza, muslo, pierna, brazo y antebrazo.
+## Devuelve las piezas de un uniforme: torso, cabeza, muslo, pierna, bota, brazo y antebrazo.
 static func cuerpo(tela: Color, casco: Casco) -> Dictionary:
 	var clave := "%s/%d" % [tela.to_html(), casco]
 	if not _hechas.has(clave):
@@ -32,10 +32,8 @@ static func cuerpo(tela: Color, casco: Casco) -> Dictionary:
 			"cabeza": _cabeza(tela, casco),
 			"muslo": _hacer(func(h: SurfaceTool) -> void:
 				_apilar(h, [[-MUSLO - 0.02, 0.066, 0.07, 0.0, tela.darkened(0.15)], [-0.2, 0.082, 0.09, 0.0, tela.darkened(0.08)], [0.05, 0.088, 0.1, 0.0, tela]], 6)),
-			"pierna": _pierna(tela),
-			# Por separado, para poder doblar el tobillo. La bota tiene ahí su origen.
-			"cana": _hacer(func(h: SurfaceTool) -> void: _polaina(h, tela)),
-			"bota": _hacer(func(h: SurfaceTool) -> void: _bota(h, 0.0)),
+			"pierna": _hacer(func(h: SurfaceTool) -> void: _polaina(h, tela)),
+			"bota": _hacer(_bota),
 			"brazo": _hacer(func(h: SurfaceTool) -> void:
 				_apilar(h, [[-BRAZO - 0.02, 0.048, 0.052, 0.0, tela.darkened(0.06)], [-0.1, 0.06, 0.065, 0.0, tela], [0.03, 0.062, 0.07, 0.0, tela], [0.07, 0.035, 0.045, 0.0, tela]], 6)),
 			"antebrazo": _hacer(func(h: SurfaceTool) -> void:
@@ -120,19 +118,14 @@ static func _cabeza(tela: Color, casco: Casco) -> ArrayMesh:
 			_apilar(h, [[0.18, 0.115, 0.148, -0.008, acero], [0.21, 0.1, 0.122, 0.0, acero], [0.28, 0.096, 0.115, 0.0, acero], [0.325, 0.068, 0.084, 0.0, acero], [0.343, 0.025, 0.03, 0.0, acero]], 10))
 
 
-static func _pierna(tela: Color) -> ArrayMesh:
-	return _hacer(func(h: SurfaceTool) -> void:
-		_polaina(h, tela)
-		_bota(h, -PIERNA))
-
-
 static func _polaina(h: SurfaceTool, tela: Color) -> void:
 	var venda := tela.darkened(0.3)
 	_apilar(h, [[-PIERNA, 0.043, 0.05, 0.005, BARRO], [-0.3, 0.052, 0.06, 0.012, venda.lerp(BARRO, 0.5)], [-0.12, 0.064, 0.072, 0.015, venda], [-0.02, 0.062, 0.068, 0.0, venda], [0.04, 0.056, 0.06, 0.0, tela.darkened(0.15)]], 6)
 
 
-static func _bota(h: SurfaceTool, tobillo: float) -> void:
-	_apilar(h, [[tobillo - 0.08, 0.05, 0.14, -0.05, BOTA.lerp(BARRO, 0.5)], [tobillo - 0.035, 0.048, 0.13, -0.045, BOTA], [tobillo + 0.05, 0.046, 0.058, 0.005, BOTA]], 6)
+## Origen en el tobillo, para poder doblarlo.
+static func _bota(h: SurfaceTool) -> void:
+	_apilar(h, [[-0.08, 0.05, 0.14, -0.05, BOTA.lerp(BARRO, 0.5)], [-0.035, 0.048, 0.13, -0.045, BOTA], [0.05, 0.046, 0.058, 0.005, BOTA]], 6)
 
 
 static func _barra(h: SurfaceTool, desde: Vector3, hasta: Vector3, radio: float, color: Color) -> void:
