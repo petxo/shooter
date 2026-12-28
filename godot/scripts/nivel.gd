@@ -8,6 +8,7 @@ extends Node3D
 ## Pie de la rampa por la que se sale de la trinchera.
 @export var reunion: Marker3D
 @export var ofensiva: Ofensiva
+@export var punto_control: PuntoControl
 
 var objetivo_cumplido := false
 
@@ -16,10 +17,14 @@ func _ready() -> void:
 	for enemigo in get_tree().get_nodes_in_group("enemigos"):
 		enemigo.salud.agotada.connect(_al_caer_enemigo)
 	_calcular_navegacion()
+	punto_control.preparar()
 
 
 func _unhandled_input(evento: InputEvent) -> void:
 	if evento.is_action_pressed("reiniciar"):
+		# Intro vuelve al punto de control, si lo hay. Con Mayús, o tras ganar, empieza de cero.
+		if objetivo_cumplido or (evento is InputEventWithModifiers and evento.shift_pressed):
+			PuntoControl.olvidar()
 		get_tree().reload_current_scene()
 
 

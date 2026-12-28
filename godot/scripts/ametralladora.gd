@@ -75,6 +75,13 @@ func _caer() -> void:
 	queue_free()
 
 
+## Lo mismo, pero ya ocurrido: se vuelve a un punto de control posterior.
+func retirar() -> void:
+	_figura.reparent(get_parent())
+	_figura.yacer()
+	queue_free()
+
+
 func _aliado_visible() -> Node3D:
 	var elegido: Node3D = null
 	var menor := INF

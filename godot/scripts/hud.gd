@@ -3,7 +3,7 @@ extends Control
 
 const DURACION_DANO := 0.15
 const DURACION_IMPACTO := 0.3
-const CONTROLES := "WASD mover | Clic izq. disparar | Clic der. apuntar | R recargar | G granada | Ctrl agacharse | Espacio saltar | Intro reiniciar | Esc soltar ratón"
+const CONTROLES := "WASD mover | Clic izq. disparar | Clic der. apuntar | R recargar | G granada | Ctrl agacharse | Espacio saltar | Intro reintentar (con Mayús, de cero) | Esc soltar ratón"
 
 @export var nivel: Nivel
 @export var jugador: Jugador
@@ -25,13 +25,17 @@ func _process(delta: float) -> void:
 
 func texto_objetivo() -> String:
 	if not jugador.salud.esta_vivo():
+		if PuntoControl.hay_guardado():
+			return "Has caído. Pulsa Intro para volver al punto de control."
 		return "Has caído. Pulsa Intro para volver a intentarlo."
 	if nivel.objetivo_cumplido:
-		return "Objetivo cumplido: trinchera tomada."
+		return "Objetivo cumplido: trinchera tomada. Pulsa Intro para volver a jugar."
 	if nivel.en_trinchera():
 		return nivel.ofensiva.objetivo()
 	if nivel.ametralladora_en_pie():
 		return "Objetivo: flanquea y elimina la ametralladora. Enemigos en pie: %d" % nivel.enemigos_en_pie()
+	if nivel.punto_control.pendiente():
+		return "Objetivo: acaba con los tiradores de los muros. Enemigos en pie: %d" % nivel.enemigos_en_pie()
 	return "Objetivo: toma la trinchera enemiga. Enemigos en pie: %d" % nivel.enemigos_en_pie()
 
 

@@ -25,7 +25,7 @@ func _ejecutar() -> void:
 		"basico": _probar_basico, "companero": _probar_companero, "soldados": _probar_soldados,
 		"fusil": _probar_fusil, "ambiente": _probar_ambiente, "terreno": _probar_terreno,
 		"trinchera": _probar_trinchera, "asalto": _probar_asalto,
-		"granadas": _probar_granadas, "defensa": _probar_defensa,
+		"granadas": _probar_granadas, "defensa": _probar_defensa, "control": _probar_control,
 	}
 	# El ratón solo se puede capturar con ventana.
 	if _capturar:
@@ -445,8 +445,9 @@ func _probar_asalto() -> void:
 			soldado.queue_free()
 	_nivel.ametralladora.salud.recibir_dano(100)
 	_colocar(jugador, Vector3(2.5, 0, -20))
+	await _esperar(0.1)
 	_comprobar("toma la trinchera" in _objetivo(_nivel), "sin ametralladora, el objetivo es la trinchera")
-	await _esperar(0.2)
+	await _esperar(0.1)
 	_comprobar(defensores.all(func(s: Soldado) -> bool: return not s.ve_a(jugador)), "en el fondo de su trinchera no se los ve")
 	var sube := await _hasta(func() -> bool:
 		return defensores.any(func(s: Soldado) -> bool: return s.estado == Soldado.Estado.ASOMADO and s.ve_a(jugador)), 10.0)
@@ -615,6 +616,63 @@ func _detonar(punto: Vector3) -> void:
 	_soltar(Terreno.suelo(_nivel, punto) + Vector3.UP * 0.1)._edad = 10.0
 
 
+func _probar_control() -> void:
+	await _cargar()
+	var jugador := _nivel.jugador
+	_colocar(jugador, Vector3(8, 0, -14))
+	_nivel.ametralladora.salud.recibir_dano(100)
+	_nivel.get_node("Soldados/Izquierdo").salud.recibir_dano(100)
+	_comprobar(not PuntoControl.hay_guardado() and "tiradores" in _objetivo(_nivel), "con un tirador en pie aún no se guarda")
+	_nivel.get_node("Soldados/TrincheraFondo").salud.recibir_dano(100)
+	jugador.fusil.municion = 2
+	jugador.fusil.reserva = 0
+	jugador.granadas = 3
+	_nivel.get_node("Soldados/Derecho").salud.recibir_dano(100)
+	_comprobar(PuntoControl.hay_guardado() and "Punto de control" in _nivel.ofensiva.subtitulo, "al caer la primera línea se guarda y se avisa")
+	jugador.salud.recibir_dano(100)
+	_comprobar("punto de control" in _objetivo(_nivel), "al morir se ofrece volver al punto de control")
+
+	await _pulsar_reiniciar(false)
+	jugador = _nivel.jugador
+	var sitio := _nivel.punto_control.global_position
+	await _captura("30_punto_control")
+	_comprobar(jugador.salud.actual == 100 and Vector2(jugador.position.x - sitio.x, jugador.position.z - sitio.z).length() < 0.3,
+		"Intro devuelve al punto de control, curado")
+	_comprobar(jugador.fusil.municion == 2 and jugador.fusil.reserva == 30 and jugador.granadas == 3, "conserva la munición, con un mínimo")
+	_comprobar(_nivel.enemigos_en_pie() == 3 and not _nivel.ametralladora_en_pie() and _nivel.has_node("Figura"),
+		"los abatidos no vuelven y el tirador sigue tendido")
+	_comprobar("toma la trinchera" in _objetivo(_nivel) and _nivel.ofensiva.fase == Ofensiva.Fase.ATAQUE, "no se repite el bombardeo")
+	await _esperar(6.0)
+	_comprobar(jugador.salud.actual == 100, "se aparece a cubierto")
+	var companero: Companero = _nivel.get_node("Companero")
+	_comprobar(companero.global_position.distance_to(jugador.global_position) < 14.0, "el compañero está al lado")
+	for enemigo: Node in get_nodes_in_group("enemigos"):
+		enemigo.salud.recibir_dano(100)
+	_comprobar(_nivel.objetivo_cumplido, "la misión se puede terminar desde ahí")
+	await _pulsar_reiniciar(false)
+	_comprobar(not PuntoControl.hay_guardado() and _nivel.enemigos_en_pie() == 7, "tras ganar, Intro empieza de cero")
+
+	for nombre: String in ["Ametralladora", "Soldados/Izquierdo", "Soldados/Derecho"]:
+		_nivel.get_node(nombre).salud.recibir_dano(100)
+	await _pulsar_reiniciar(true)
+	_comprobar(not PuntoControl.hay_guardado() and _nivel.en_trinchera(), "Mayús+Intro empieza de cero")
+
+
+func _pulsar_reiniciar(con_mayus: bool) -> void:
+	var tecla := InputEventKey.new()
+	tecla.keycode = KEY_ENTER
+	tecla.physical_keycode = KEY_ENTER
+	tecla.shift_pressed = con_mayus
+	tecla.pressed = true
+	Input.parse_input_event(tecla)
+	await scene_changed
+	tecla = tecla.duplicate()
+	tecla.pressed = false
+	Input.parse_input_event(tecla)
+	_nivel = current_scene as Nivel
+	await _esperar(0.2)
+
+
 func _objetivo(nivel: Nivel) -> String:
 	return nivel.get_node("Interfaz/HUD").texto_objetivo()
 
@@ -703,6 +761,7 @@ func _probar_raton() -> void:
 
 ## Salvo que se pida, se salta el bombardeo inicial.
 func _cargar(con_bombardeo := false) -> void:
+	PuntoControl.olvidar()
 	change_scene_to_file("res://escenas/nivel.tscn")
 	await scene_changed
 	_nivel = current_scene as Nivel

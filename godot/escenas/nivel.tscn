@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/punto_control.gd" id="punto_control"]
 [ext_resource type="Script" path="res://scripts/nivel.gd" id="nivel"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="hud"]
 [ext_resource type="Script" path="res://scripts/artilleria.gd" id="artilleria"]
@@ -179,13 +180,14 @@ agent_max_slope = 48.0
 cell_height = 0.1
 filter_baking_aabb = AABB(-13.5, -5, -37, 27, 15, 50)
 
-[node name="Nivel" type="Node3D" node_paths=PackedStringArray("jugador", "ametralladora", "escenario", "reunion", "ofensiva")]
+[node name="Nivel" type="Node3D" node_paths=PackedStringArray("jugador", "ametralladora", "escenario", "reunion", "ofensiva", "punto_control")]
 script = ExtResource("nivel")
 jugador = NodePath("Jugador")
 ametralladora = NodePath("Ametralladora")
 escenario = NodePath("Escenario")
 reunion = NodePath("Reunion")
 ofensiva = NodePath("Ofensiva")
+punto_control = NodePath("PuntoControl")
 
 [node name="Ambiente" type="WorldEnvironment" parent="."]
 environment = SubResource("ambiente")
@@ -619,6 +621,15 @@ position = Vector3(5.7, 0, -35.25)
 radio_defensa = 3.0
 punteria = 0.35
 granadas = 1
+
+[node name="PuntoControl" type="Marker3D" parent="." node_paths=PackedStringArray("jugador", "companero", "ofensiva", "exigidos")]
+position = Vector3(7, 0, -20.5)
+rotation_degrees = Vector3(0, -62, 0)
+script = ExtResource("punto_control")
+jugador = NodePath("../Jugador")
+companero = NodePath("../Companero")
+ofensiva = NodePath("../Ofensiva")
+exigidos = [NodePath("../Ametralladora"), NodePath("../Soldados/Izquierdo"), NodePath("../Soldados/Derecho")]
 
 [node name="Limites" type="StaticBody3D" parent="."]
 collision_layer = 16

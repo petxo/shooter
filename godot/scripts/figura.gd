@@ -170,6 +170,14 @@ func caer() -> void:
 	_giro_caida = _hueco_para_caer()
 
 
+## Aparece ya tendida, sin la caída.
+func yacer() -> void:
+	caer()
+	_caida = 1.0
+	_posar()
+	set_process(false)
+
+
 ## Punta del cañón, para que el fogonazo salga del arma que se ve.
 func boca() -> Vector3:
 	return _arma.global_transform * Vector3(0.0, 0.02, -0.75 if lleva == Arma3D.FUSIL else -1.1)

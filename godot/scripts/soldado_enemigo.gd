@@ -75,9 +75,14 @@ func _empezar_lanzamiento() -> bool:
 			Sonidos.reproducir(get_parent(), Sonidos.CERROJO_ABRIR, mano, 2.0)
 			for otro: Node in get_tree().get_nodes_in_group("enemigos"):
 				if otro is SoldadoEnemigo:
-					otro._espera_granada = maxf(otro._espera_granada, segundos_entre_granadas)
+					otro.aplazar_granada(segundos_entre_granadas)
 			return true
 	return false
+
+
+## No lanzará antes de ese tiempo.
+func aplazar_granada(segundos: float) -> void:
+	_espera_granada = maxf(_espera_granada, segundos)
 
 
 func _soltar_granada() -> void:

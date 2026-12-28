@@ -41,7 +41,7 @@ var _queda_subtitulo := 0.0
 func _ready() -> void:
 	companero.orden_recibida = false
 	_queda = segundos_bombardeo_repetido if ya_vista else segundos_bombardeo
-	_decir("Oficial: ¡A cubierto! Nadie sale hasta que suene el silbato.", 5.0)
+	decir("Oficial: ¡A cubierto! Nadie sale hasta que suene el silbato.", 5.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -76,7 +76,7 @@ func atacar() -> void:
 	ya_vista = true
 	artilleria.activa = true
 	companero.orden_recibida = true
-	_decir("Oficial: ¡Adelante! ¡A la granja!", 4.0)
+	decir("Oficial: ¡Adelante! ¡A la granja!", 4.0)
 	oficial.silbar()
 	var origen := oficial.global_position + Vector3.UP * 1.5
 	Sonidos.reproducir(self, Sonidos.SILBATO, origen, 4.0)
@@ -90,11 +90,19 @@ func atacar() -> void:
 		soldado.abrir_fuego(segundos_fuego_apoyo)
 
 
+## Pasa directamente al ataque, sin silbato ni fuego de apoyo: se vuelve a un punto de control.
+func omitir() -> void:
+	fase = Fase.ATAQUE
+	artilleria.activa = true
+	companero.orden_recibida = true
+	subtitulo = ""
+
+
 func _callar() -> void:
 	fase = Fase.SILENCIO
 	_queda = segundos_silencio
 	artilleria.activa = false
-	_decir("Oficial: Han callado los cañones… ¡Preparados!", segundos_silencio)
+	decir("Oficial: Han callado los cañones… ¡Preparados!", segundos_silencio)
 
 
 func _bombardear(delta: float) -> void:
@@ -123,6 +131,6 @@ func _al_caer_cerca() -> void:
 		Efectos.lluvia_tierra(self, jugador.camara.global_position + Vector3(0.0, 1.6, 0.0))
 
 
-func _decir(texto: String, segundos: float) -> void:
+func decir(texto: String, segundos: float) -> void:
 	subtitulo = texto
 	_queda_subtitulo = segundos
