@@ -1,24 +1,19 @@
 @tool
 class_name PiezaFusil
 extends MeshInstance3D
-## Pieza del fusil en pantalla, generada por código con Tubos. La boca apunta a -Z y las medidas son las del nodo Fusil, con la
-## línea de mira en y = 0; las del cerrojo se miden desde su eje.
+## Piezas del fusil en pantalla que no trae el modelo: alza, peine y cartuchos. Se generan con Tubos.
+## La boca apunta a -Z; el alza usa las medidas del nodo Fusil, con la línea de mira en y = 0.
 ##
 ## La UV va en metros: U a lo largo de la pieza y V alrededor. El rojo del color de vértice es el
 ## desgaste que usa arma.gdshader; el verde, la luz que llega (0 en los huecos).
 
-enum Pieza { MADERA, ACERO, CERROJO, PEINE, CARTUCHOS }
+enum Pieza { PEINE, CARTUCHOS, ALZA }
 
-## Altura del eje del cañón y del cerrojo.
-const EJE := -0.028
-const LISO := Tubos.LISO
 const GASTADO := Tubos.GASTADO
-const HUECO := Color(0.0, 0.05, 1.0)
-const SOMBRA := Color(0.0, 0.45, 1.0)
 const LATON := Color(0.66, 0.54, 0.31)
 const COBRE := Color(0.55, 0.37, 0.27)
 
-@export var pieza := Pieza.MADERA:
+@export var pieza := Pieza.PEINE:
 	set(valor):
 		pieza = valor
 		if is_inside_tree():
@@ -47,45 +42,16 @@ func _generar() -> void:
 	if not _hechas.has(pieza):
 		_t = Tubos.new()
 		match pieza:
-			Pieza.MADERA: _madera()
-			Pieza.ACERO: _acero()
-			Pieza.CERROJO: _cerrojo()
 			Pieza.PEINE: _peine()
 			Pieza.CARTUCHOS: _cartuchos()
+			Pieza.ALZA: _alza()
 		_hechas[pieza] = _t.malla()
 		_t = null
 	mesh = _hechas[pieza]
 
 
-func _madera() -> void:
-	# Caña, garganta y culata, de una sola pieza. Tras el cajón baja para dejar sitio al cerrojo.
-	_t.largo(Tubos.suavizar([
-		[-0.735, -0.0405, 0.0135, 0.0145, 2.3], [-0.7, -0.0415, 0.0162, 0.018, 2.4],
-		[-0.45, -0.046, 0.0185, 0.022, 2.5], [-0.2, -0.051, 0.0212, 0.0268, 2.6],
-		[-0.12, -0.0545, 0.0226, 0.027, 2.8], [-0.04, -0.0565, 0.0226, 0.0275, 2.8], [0.035, -0.0575, 0.0226, 0.028, 2.8],
-		[0.066, -0.0625, 0.0218, 0.0228, 2.6], [0.1, -0.0645, 0.0196, 0.0222, 2.4],
-		[0.15, -0.0705, 0.0176, 0.0225, 2.2], [0.19, -0.081, 0.0182, 0.0268, 2.2],
-		[0.24, -0.0945, 0.0204, 0.0385, 2.3], [0.32, -0.112, 0.0218, 0.0545, 2.4]]), 28)
-	# Guardamanos, sobre el cañón.
-	_t.largo([[-0.5, EJE, 0.0105, 0.0105, 2.0], [-0.495, EJE, 0.0128, 0.0128, 2.0],
-		[-0.225, EJE, 0.0142, 0.0142, 2.0], [-0.22, EJE, 0.0125, 0.0125, 2.0, SOMBRA]], 20)
-
-
-func _acero() -> void:
-	# Cañón: ánima, boca y caña, con el escalón de la recámara.
-	_t.redondo([[-0.915, 0.0042, HUECO], [-0.94, 0.0042, HUECO], [-0.942, 0.0048, GASTADO], [-0.942, 0.0068, GASTADO],
-		[-0.9395, 0.0082, GASTADO], [-0.93, 0.0083], [-0.5, 0.0092], [-0.21, 0.0105], [-0.19, 0.0128], [-0.115, 0.0138]], EJE)
-	# Cajón de mecanismos: anillo delantero, fondo de la abertura, puente y rabera.
-	_t.redondo([[-0.118, 0.0145, GASTADO], [-0.115, 0.0163, GASTADO], [-0.112, 0.0167], [-0.063, 0.0167], [-0.06, 0.0158, GASTADO]], EJE)
-	_t.bloque(Vector3(0.0, -0.0285, -0.014), Vector3(0.0125, 0.0015, 0.049), HUECO, HUECO)
-	for lado: float in [-1.0, 1.0]:
-		_t.bloque(Vector3(lado * 0.0142, -0.027, -0.014), Vector3(0.0025, 0.006, 0.049))
-	_t.redondo([[0.03, 0.0158, GASTADO], [0.0325, 0.0167, GASTADO], [0.036, 0.0167], [0.062, 0.0167], [0.065, 0.0158, GASTADO]], EJE)
-	_t.largo([[0.06, -0.043, 0.0125, 0.0065, 3.0], [0.1, -0.0445, 0.0095, 0.005, 3.0], [0.125, -0.0485, 0.0055, 0.0035, 2.5, GASTADO]], 16)
-	# Guía del peine.
-	for lado: float in [-1.0, 1.0]:
-		_t.bloque(Vector3(lado * 0.0098, -0.0118, 0.0355), Vector3(0.0022, 0.0038, 0.003))
-	# Alza: zócalo, corredera inclinada y muesca.
+func _alza() -> void:
+	# Zócalo, corredera inclinada y muesca.
 	_t.largo([[-0.222, -0.0195, 0.008, 0.004, 5.0], [-0.215, -0.0175, 0.0095, 0.0055, 5.0, GASTADO],
 		[-0.14, -0.0175, 0.0095, 0.0055, 5.0, GASTADO], [-0.134, -0.0185, 0.0085, 0.0045, 5.0]], 24)
 	_t.largo([[-0.21, -0.0122, 0.0065, 0.0012, 6.0, GASTADO], [-0.153, -0.0088, 0.0065, 0.0012, 6.0, GASTADO]], 24)
@@ -93,35 +59,6 @@ func _acero() -> void:
 	_t.bloque(Vector3(0.0, -0.0092, -0.15), Vector3(0.0095, 0.0036, 0.0022))
 	for lado: float in [-1.0, 1.0]:
 		_t.bloque(Vector3(lado * 0.0068, -0.0028, -0.15), Vector3(0.0027, 0.0034, 0.0022))
-	# Punto de mira: anillo, rampa y hoja.
-	_t.redondo([[-0.898, 0.0095, GASTADO], [-0.896, 0.0105, GASTADO], [-0.862, 0.0105, GASTADO], [-0.86, 0.0095, GASTADO]], EJE)
-	_t.largo([[-0.895, -0.0175, 0.0035, 0.0045, 4.0], [-0.875, -0.0155, 0.0035, 0.0045, 4.0], [-0.862, -0.018, 0.0035, 0.004, 4.0]], 16)
-	_t.bloque(Vector3(0.0, -0.0068, -0.88), Vector3(0.0019, 0.0066, 0.005))
-	# Abrazaderas y remate de la caña.
-	for zuncho: Array in [[-0.478, -0.0412, 0.0205, 0.0288], [-0.695, -0.0398, 0.0182, 0.0218]]:
-		var z: float = zuncho[0]
-		_t.largo([[z - 0.0075, zuncho[1], zuncho[2] - 0.0014, zuncho[3] - 0.0014, 2.4, GASTADO], [z - 0.006, zuncho[1], zuncho[2], zuncho[3], 2.4, GASTADO],
-			[z + 0.006, zuncho[1], zuncho[2], zuncho[3], 2.4, GASTADO], [z + 0.0075, zuncho[1], zuncho[2] - 0.0014, zuncho[3] - 0.0014, 2.4, GASTADO]], 28)
-	_t.largo([[-0.748, -0.0405, 0.0105, 0.0115, 2.3, GASTADO], [-0.744, -0.0405, 0.0142, 0.0152, 2.3, GASTADO], [-0.722, -0.0408, 0.0155, 0.0166, 2.3]], 24)
-	# Anilla de la correa, guardamonte, gatillo y cantonera.
-	_t.varilla([Vector3(-0.012, -0.068, -0.478), Vector3(-0.013, -0.084, -0.478), Vector3(0.0, -0.09, -0.478), Vector3(0.013, -0.084, -0.478), Vector3(0.012, -0.068, -0.478)], 0.0018)
-	_t.largo([[-0.085, -0.084, 0.011, 0.002, 4.0], [0.03, -0.0865, 0.011, 0.002, 4.0]], 20)
-	_t.varilla([Vector3(0.0, -0.086, 0.02), Vector3(0.0, -0.105, 0.032), Vector3(0.0, -0.112, 0.052), Vector3(0.0, -0.108, 0.075), Vector3(0.0, -0.09, 0.092), Vector3(0.0, -0.087, 0.12)], 0.003)
-	_t.varilla([Vector3(0.0, -0.08, 0.052), Vector3(0.0, -0.093, 0.056), Vector3(0.0, -0.103, 0.05)], 0.0024)
-	_t.largo([[0.319, -0.112, 0.0215, 0.0542, 2.4, GASTADO], [0.3235, -0.112, 0.0215, 0.0542, 2.4, GASTADO], [0.3255, -0.112, 0.0195, 0.0522, 2.4, GASTADO]], 28)
-
-
-## Origen en el eje del cerrojo, para que gire sobre sí mismo.
-func _cerrojo() -> void:
-	_t.redondo([[-0.061, 0.0065, GASTADO], [-0.059, 0.0084, GASTADO], [0.084, 0.0084, GASTADO], [0.086, 0.0105, GASTADO], [0.088, 0.0112],
-		[0.106, 0.0112], [0.112, 0.0088, GASTADO], [0.114, 0.0062], [0.126, 0.0062], [0.128, 0.0076, GASTADO], [0.137, 0.0076, GASTADO], [0.139, 0.0062, GASTADO]], 0.0)
-	# Palanca acodada y pomo.
-	_t.varilla([Vector3(0.004, 0.0, 0.075), Vector3(0.02, 0.0005, 0.075), Vector3(0.031, -0.001, 0.0765), Vector3(0.042, -0.006, 0.079), Vector3(0.049, -0.0105, 0.081)], 0.0042, GASTADO)
-	var pomo := []
-	for i in 9:
-		var a := PI * i / 8.0
-		pomo.append([0.081 - cos(a) * 0.0088, maxf(sin(a) * 0.0088, 0.0002), GASTADO])
-	_t.redondo(pomo, -0.0135, 0.0535)
 
 
 func _peine() -> void:

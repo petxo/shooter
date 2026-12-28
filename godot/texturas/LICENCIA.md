@@ -8,7 +8,6 @@ Todas son de [Poly Haven](https://polyhaven.com), con licencia CC0 (dominio púb
 | `madera_*` | rough_wood |
 | `arpillera_*` | hessian_230 |
 | `piedra_*` | rock_surface |
-| `culata_*` | dark_wood |
 | `metal_*` | rusty_metal_05 |
 
 `_color`, color; `_normal`, relieve (formato OpenGL); `_arm`, oclusión (rojo), rugosidad (verde) y metal (azul); `_altura`, altura.

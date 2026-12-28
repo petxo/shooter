@@ -470,6 +470,9 @@ func _probar_asalto() -> void:
 	for soldado in defensores:
 		soldado.salud.recibir_dano(100)
 	_comprobar(_nivel.objetivo_cumplido and "trinchera tomada" in _objetivo(_nivel), "al caer todos, la trinchera está tomada")
+	var hud := _nivel.get_node("Interfaz/HUD")
+	_comprobar(hud.muestra_creditos() and "remidoes3d" in hud.CREDITOS[0], "al terminar se cita al autor del fusil")
+	await _captura("30_creditos")
 
 	for lado: float in [-1.0, 1.0]:
 		_colocar(jugador, Vector3(11.5 * lado, 0, -25.5))
@@ -745,6 +748,7 @@ func _hasta(condicion: Callable, segundos_maximos: float) -> bool:
 ## El ratón solo se puede capturar con ventana, así que esto no se comprueba en --headless.
 func _probar_raton() -> void:
 	await _cargar()
+	_nivel.jugador.set_process_unhandled_input(true)
 	await _esperar(0.3)
 	var movimiento := InputEventMouseMotion.new()
 	movimiento.relative = Vector2(100, 0)
@@ -765,6 +769,8 @@ func _cargar(con_bombardeo := false) -> void:
 	change_scene_to_file("res://escenas/nivel.tscn")
 	await scene_changed
 	_nivel = current_scene as Nivel
+	# Con ventana, un clic de quien usa el equipo dispararía en plena prueba.
+	_nivel.jugador.set_process_unhandled_input(false)
 	if not con_bombardeo:
 		_nivel.ofensiva.atacar()
 

@@ -4,27 +4,26 @@
 [ext_resource type="Script" path="res://scripts/pieza_fusil.gd" id="pieza"]
 [ext_resource type="Script" path="res://scripts/manos.gd" id="manos"]
 [ext_resource type="Resource" path="res://datos/fusil_cerrojo.tres" id="arma"]
+[ext_resource type="ArrayMesh" path="res://modelos/berthier/cuerpo.obj" id="cuerpo"]
+[ext_resource type="ArrayMesh" path="res://modelos/berthier/cerrojo.obj" id="cerrojo"]
+[ext_resource type="Texture2D" path="res://modelos/berthier/color.jpg" id="color"]
+[ext_resource type="Texture2D" path="res://modelos/berthier/normal.jpg" id="normal"]
+[ext_resource type="Texture2D" path="res://modelos/berthier/arm.jpg" id="arm"]
 [ext_resource type="Shader" path="res://materiales/arma.gdshader" id="sombreador"]
-[ext_resource type="Texture2D" path="res://texturas/culata_color.jpg" id="culata_color"]
-[ext_resource type="Texture2D" path="res://texturas/culata_normal.jpg" id="culata_normal"]
-[ext_resource type="Texture2D" path="res://texturas/culata_arm.jpg" id="culata_arm"]
 [ext_resource type="Texture2D" path="res://texturas/metal_normal.jpg" id="metal_normal"]
 [ext_resource type="Texture2D" path="res://texturas/metal_arm.jpg" id="metal_arm"]
 
-[sub_resource type="ShaderMaterial" id="madera"]
-shader = ExtResource("sombreador")
-shader_parameter/colores = ExtResource("culata_color")
-shader_parameter/normales = ExtResource("culata_normal")
-shader_parameter/arms = ExtResource("culata_arm")
-shader_parameter/tono = Color(0.33, 0.2, 0.11, 1)
-shader_parameter/media = Vector3(0.114, 0.0214, 0.0059)
-shader_parameter/rugosidad_media = 0.628
-shader_parameter/fuerza_color = 0.6
-shader_parameter/fuerza_relieve = 2.0
-shader_parameter/rugosidad = 0.6
-shader_parameter/escala = Vector2(2.2, 6)
-shader_parameter/tono_gastado = Color(0.47, 0.32, 0.19, 1)
-shader_parameter/desgaste = 0.6
+[sub_resource type="StandardMaterial3D" id="berthier"]
+albedo_texture = ExtResource("color")
+metallic = 1.0
+metallic_texture = ExtResource("arm")
+metallic_texture_channel = 2
+roughness_texture = ExtResource("arm")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("normal")
+use_z_clip_scale = true
+z_clip_scale = 0.2
 
 [sub_resource type="ShaderMaterial" id="metal"]
 shader = ExtResource("sombreador")
@@ -54,44 +53,41 @@ script = ExtResource("fusil")
 arma = ExtResource("arma")
 
 [node name="Cerrojo" type="Node3D" parent="."]
-position = Vector3(0, -0.028, 0)
-rotation_degrees = Vector3(0, 0, -25)
+position = Vector3(0.0055, -0.0189, 0)
 
 [node name="Peine" type="Node3D" parent="."]
 visible = false
 
-[node name="Madera" type="MeshInstance3D" parent="."]
+[node name="Cuerpo" type="MeshInstance3D" parent="."]
 cast_shadow = 0
-script = ExtResource("pieza")
-pieza = 0
-material = SubResource("madera")
+mesh = ExtResource("cuerpo")
+material_override = SubResource("berthier")
 
-[node name="Acero" type="MeshInstance3D" parent="."]
-cast_shadow = 0
-script = ExtResource("pieza")
-pieza = 1
-material = SubResource("metal")
-
-[node name="Cuerpo" type="MeshInstance3D" parent="Cerrojo"]
+[node name="Alza" type="MeshInstance3D" parent="."]
 cast_shadow = 0
 script = ExtResource("pieza")
 pieza = 2
 material = SubResource("metal")
 
+[node name="Cuerpo" type="MeshInstance3D" parent="Cerrojo"]
+cast_shadow = 0
+mesh = ExtResource("cerrojo")
+material_override = SubResource("berthier")
+
 [node name="Lamina" type="MeshInstance3D" parent="Peine"]
 cast_shadow = 0
 script = ExtResource("pieza")
-pieza = 3
+pieza = 0
 material = SubResource("metal")
 
 [node name="Cartuchos" type="MeshInstance3D" parent="Peine"]
 cast_shadow = 0
 script = ExtResource("pieza")
-pieza = 4
+pieza = 1
 material = SubResource("laton")
 
 [node name="Manos" type="Node3D" parent="."]
 script = ExtResource("manos")
 
 [node name="Boca" type="Marker3D" parent="."]
-position = Vector3(0, -0.028, -0.94)
+position = Vector3(0, -0.029, -0.555)

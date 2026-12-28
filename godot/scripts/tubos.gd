@@ -62,25 +62,6 @@ func varilla(puntos: Array, radio: float, tinte := LISO) -> void:
 	unir(anillos, 10, false)
 
 
-## Intercala secciones siguiendo una curva que pasa por todas.
-static func suavizar(secciones: Array) -> Array:
-	var salida := []
-	for i in secciones.size() - 1:
-		var antes: Array = secciones[maxi(i - 1, 0)]
-		var a: Array = secciones[i]
-		var b: Array = secciones[i + 1]
-		var luego: Array = secciones[mini(i + 2, secciones.size() - 1)]
-		for k in 5:
-			var t := k / 5.0
-			var nueva := [lerpf(a[0], b[0], t)]
-			for c in range(1, 5):
-				nueva.append(cubic_interpolate_in_time(a[c], b[c], antes[c], luego[c], t, b[0] - a[0],
-					minf(antes[0] - a[0], -0.0001), maxf(luego[0] - a[0], b[0] - a[0] + 0.0001)))
-			salida.append(nueva)
-	salida.append(secciones[-1])
-	return salida
-
-
 ## Une anillos [centro, semieje u, semieje v, forma, tinte] y cierra los extremos. u x v debe seguir el
 ## sentido de avance.
 func unir(anillos: Array, lados: int, con_aristas := true) -> void:

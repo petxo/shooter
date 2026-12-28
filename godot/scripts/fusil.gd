@@ -8,12 +8,15 @@ enum Estado { LISTO, CERROJO, RECARGA, APARTADO }
 
 const POSE_CADERA := Vector3(0.15, -0.13, -0.4)
 const POSE_APUNTADO := Vector3(0.0, 0.0, -0.46)
-const GIRO_PALANCA := deg_to_rad(70.0)
-const RECORRIDO_CERROJO := 0.09
+const GIRO_PALANCA := deg_to_rad(90.0)
+const RECORRIDO_CERROJO := 0.095
 const SEGUNDOS_APARTADO := 0.9
 ## Recorrido del peine al recargar: desde fuera de la vista hasta encima de la abertura.
-const PEINE_FUERA := Vector3(0.16, -0.16, 0.14)
-const PEINE_ENCIMA := Vector3(0.0, 0.09, 0.012)
+const PEINE_FUERA := Vector3(0.1655, -0.16, 0.135)
+const PEINE_ENCIMA := Vector3(0.0055, 0.09, 0.007)
+const PEINE_DENTRO := Vector3(0.0055, 0.0, -0.005)
+## Cuánto bajan los cartuchos al entrar en el depósito.
+const BAJADA_CARTUCHOS := 0.042
 
 @export var arma: Arma
 
@@ -136,10 +139,10 @@ func _animar(velocidad: float) -> void:
 			# La mano trae el peine y lo apoya en la guía; los cartuchos bajan y el cerrojo lo expulsa.
 			_peine.visible = _progreso > 0.32 and _progreso < 0.78
 			var salto := clampf((_progreso - 0.71) / 0.07, 0.0, 1.0)
-			_peine.position = PEINE_FUERA.lerp(PEINE_ENCIMA, _tramo(0.32, 0.43)).lerp(Vector3.ZERO, _tramo(0.43, 0.5)) + Vector3(0.12, 0.12, 0.05) * salto
+			_peine.position = PEINE_FUERA.lerp(PEINE_ENCIMA, _tramo(0.32, 0.43)).lerp(PEINE_DENTRO, _tramo(0.43, 0.5)) + Vector3(0.12, 0.12, 0.05) * salto
 			_peine.rotation.z = -salto * 3.0
 			_cartuchos.visible = salto == 0.0
-			_cartuchos.position.y = -0.056 * _tramo(0.53, 0.62)
+			_cartuchos.position.y = -BAJADA_CARTUCHOS * _tramo(0.53, 0.62)
 		Estado.APARTADO:
 			apartado = _tramo(0.0, 0.3) - _tramo(0.6, 1.0)
 

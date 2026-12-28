@@ -5,7 +5,7 @@ extends Node3D
 
 const TELA := Color(0.34, 0.41, 0.52)
 ## Centro del pomo, respecto al cerrojo.
-const POMO := Vector3(0.0535, -0.0135, 0.081)
+const POMO := Vector3(0.0202, -0.063, -0.0014)
 const CODO_DERECHO := Vector3(0.27, -0.25, 0.6)
 ## Con el cerrojo y el peine, el brazo derecho se abre y se levanta.
 const CODO_ABIERTO := Vector3(0.42, -0.2, 0.42)
@@ -39,10 +39,10 @@ func separacion_pomo(cerrojo: Node3D) -> float:
 
 ## «peine» es el punto que empuja la mano al recargar.
 func animar(fusil: Fusil, progreso: float, cerrojo: Node3D, peine: Vector3) -> void:
-	var empunadura := _derecha.sitio(Vector3(-0.14, -0.22, -0.95), Vector3(-1.0, -0.1, 0.0), Mano.PALMA, Vector3(0.0185, -0.088, 0.155))
+	var empunadura := _derecha.sitio(Vector3(-0.14, -0.22, -0.95), Vector3(-1.0, -0.1, 0.0), Mano.PALMA, Vector3(0.018, -0.095, 0.155))
 	var pomo := _derecha.sitio(Vector3(-0.72, -0.08, -0.65), Vector3(-0.3, -0.9, 0.2), _pinza, cerrojo.transform * POMO)
 	var con_peine := _derecha.sitio(Vector3(-0.7, -0.15, -0.7), Vector3(-0.25, -0.95, 0.1), _pinza, peine + Vector3(0.004, 0.032, 0.02))
-	var cana := _izquierda.sitio(Vector3(0.78, 0.08, -0.6), Vector3(0.0, 1.0, 0.0), Mano.PALMA, Vector3(-0.002, -0.0725, -0.34))
+	var cana := _izquierda.sitio(Vector3(0.78, 0.08, -0.6), Vector3(0.0, 1.0, 0.0), Mano.PALMA, Vector3(-0.002, -0.053, -0.25))
 
 	var pasos := [[0.0, empunadura, Mano.Postura.EMPUNAR]]
 	var pasos_izquierda := [[0.0, cana, Mano.Postura.ABARCAR]]

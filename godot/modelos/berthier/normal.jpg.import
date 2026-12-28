@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://wkqvogf6at5r"
-path.s3tc="res://.godot/imported/culata_arm.jpg-daddab85e3914261dfaf503ca755a1ed.s3tc.ctex"
+uid="uid://dhqckfju7jsud"
+path.s3tc="res://.godot/imported/normal.jpg-4721126305c46a133916c7f590113a58.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://texturas/culata_arm.jpg"
-dest_files=["res://.godot/imported/culata_arm.jpg-daddab85e3914261dfaf503ca755a1ed.s3tc.ctex"]
+source_file="res://modelos/berthier/normal.jpg"
+dest_files=["res://.godot/imported/normal.jpg-4721126305c46a133916c7f590113a58.s3tc.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

@@ -3,7 +3,13 @@ extends Control
 
 const DURACION_DANO := 0.15
 const DURACION_IMPACTO := 0.3
-const CONTROLES := "WASD mover | Clic izq. disparar | Clic der. apuntar | R recargar | G granada | Ctrl agacharse | Espacio saltar | Intro reintentar (con Mayús, de cero) | Esc soltar ratón"
+const CONTROLES := "WASD mover | Clic izq. disparar, der. apuntar | R recargar | G granada | Ctrl agacharse | Espacio saltar | Intro reintentar (Mayús: de cero) | Esc soltar ratón"
+
+## La licencia del modelo (modelos/berthier/LICENCIA.md) obliga a citarlo dentro del juego.
+const CREDITOS := [
+	"Fusil: \"FREE French Berthier Rifle WW1-WW2 Weapon\", de remidoes3d (sketchfab.com/remidoes3d), modificado. Licencia CC BY 4.0",
+	"sketchfab.com/3d-models/free-french-berthier-rifle-ww1-ww2-weapon-0c9c743d81f647b6999571aec2e4c3d3 | creativecommons.org/licenses/by/4.0",
+]
 
 @export var nivel: Nivel
 @export var jugador: Jugador
@@ -46,6 +52,11 @@ func texto_municion() -> String:
 	if fusil.municion == 0 and fusil.reserva == 0:
 		return "Sin munición"
 	return "BALAS: %d / %d" % [fusil.municion, fusil.reserva]
+
+
+## Los créditos salen al terminar y al soltar el ratón con Escape.
+func muestra_creditos() -> bool:
+	return nivel.objetivo_cumplido or Input.mouse_mode == Input.MOUSE_MODE_VISIBLE
 
 
 ## La granada peligrosa más cercana al jugador, o null.
@@ -96,6 +107,9 @@ func _draw() -> void:
 	_avisar_granadas(centro)
 	_texto(Vector2(30, 40), texto_objetivo(), 20)
 	_texto(Vector2(30, 65), CONTROLES, 15)
+	if muestra_creditos():
+		for i in CREDITOS.size():
+			_texto(Vector2(30, 95 + i * 20), CREDITOS[i], 14)
 	_subtitulo(nivel.ofensiva.subtitulo)
 	_texto(Vector2(30, size.y - 35), "SALUD: %d" % jugador.salud.actual, 24)
 	_texto(Vector2(size.x - 210, size.y - 35), texto_municion(), 24)
