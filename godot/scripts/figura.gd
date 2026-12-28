@@ -44,6 +44,7 @@ var _caida := -1.0
 ## 1 cae de espaldas, -1 de bruces.
 var _lado_caida := 1.0
 var _arma_al_caer := Transform3D.IDENTITY
+var _segundos_caida := SEGUNDOS_CAIDA
 
 
 func _ready() -> void:
@@ -71,7 +72,7 @@ func _process(delta: float) -> void:
 	# Pasos por segundo con los que el pie apoyado no resbala.
 	_paso = fposmod(_paso + delta * maxf(rapidez, 1.0) / (4.0 * ZANCADA * maxf(_marcha, 0.25)), 1.0)
 	if _caida >= 0.0:
-		_caida = minf(1.0, _caida + delta / SEGUNDOS_CAIDA)
+		_caida = minf(1.0, _caida + delta / _segundos_caida)
 	_posar()
 	# Una vez en el suelo, no hay nada más que mover.
 	if _caida >= 1.0:
@@ -169,7 +170,10 @@ func _posar() -> void:
 		_tender("muslo" + letra, ingle, rodilla, Vector3.FORWARD)
 		_tender("pierna" + letra, rodilla, pie, Vector3.FORWARD if caido < 0.5 else Vector3.UP * _lado_caida)
 
-	# Arma y brazos.
+	_posar_brazos(cadera, tronco, cuello, mirada, caido)
+
+
+func _posar_brazos(cadera: Vector3, tronco: Basis, cuello: Vector3, mirada: Basis, caido: float) -> void:
 	_arma.transform = _colocar_arma(cadera, tronco, caido)
 	for lado: float in [-1.0, 1.0]:
 		var letra := "i" if lado < 0.0 else "d"
@@ -181,15 +185,9 @@ func _posar() -> void:
 			var boca_cara := cuello + mirada * Vector3(0.02, 0.1, -0.15)
 			mano = mano.lerp(boca_cara, smoothstep(0.0, 0.3, minf(_silbato, SEGUNDOS_SILBATO - _silbato + 0.1)))
 		if lado > 0.0 and _lanzamiento > 0.0:
-			var atras := cuello + Vector3(0.34, 0.28, 0.3)
-			var delante := cuello + Vector3(0.2, 0.12, -0.5)
-			if _lanzamiento > SEGUNDOS_RECOGER_BRAZO:
-				var t := 1.0 - (_lanzamiento - SEGUNDOS_RECOGER_BRAZO) / SEGUNDOS_ARMAR_BRAZO
-				mano = mano.lerp(atras, smoothstep(0.0, 0.5, t)).lerp(delante, smoothstep(0.82, 1.0, t))
-			else:
-				mano = delante.lerp(mano, smoothstep(1.0, 0.0, _lanzamiento / SEGUNDOS_RECOGER_BRAZO))
+			mano = _mano_lanzando(mano, cuello, hombro)
 		if caido > 0.0:
-			var suelta := cadera + tronco * Vector3(lado * 0.55, 0.3 + 0.2 * lado, 0.0)
+			var suelta := _mano_caida(lado, cadera, tronco, hombro)
 			suelta.y = _suelo(suelta) + 0.06
 			mano = mano.lerp(suelta, minf(1.0, caido * 1.6))
 		var codo := _articular(hombro, mano, PiezasSoldado.BRAZO, PiezasSoldado.ANTEBRAZO, Vector3(lado * 0.6, lerpf(-1.0, 0.5, caido), 0.15).normalized())
@@ -197,6 +195,19 @@ func _posar() -> void:
 			codo.y = maxf(codo.y, _suelo(codo) + 0.06)
 		_tender("brazo" + letra, hombro, codo, Vector3.FORWARD)
 		_tender("antebrazo" + letra, codo, mano, Vector3.FORWARD)
+
+
+func _mano_lanzando(mano: Vector3, cuello: Vector3, _hombro: Vector3) -> Vector3:
+	var atras := cuello + Vector3(0.34, 0.28, 0.3)
+	var delante := cuello + Vector3(0.2, 0.12, -0.5)
+	if _lanzamiento > SEGUNDOS_RECOGER_BRAZO:
+		var t := 1.0 - (_lanzamiento - SEGUNDOS_RECOGER_BRAZO) / SEGUNDOS_ARMAR_BRAZO
+		return mano.lerp(atras, smoothstep(0.0, 0.5, t)).lerp(delante, smoothstep(0.82, 1.0, t))
+	return delante.lerp(mano, smoothstep(1.0, 0.0, _lanzamiento / SEGUNDOS_RECOGER_BRAZO))
+
+
+func _mano_caida(lado: float, cadera: Vector3, tronco: Basis, _hombro: Vector3) -> Vector3:
+	return cadera + tronco * Vector3(lado * 0.55, 0.3 + 0.2 * lado, 0.0)
 
 
 func _colocar_arma(cadera: Vector3, tronco: Basis, caido: float) -> Transform3D:

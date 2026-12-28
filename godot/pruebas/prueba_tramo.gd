@@ -126,6 +126,8 @@ func _probar_companero() -> void:
 	_quitar_soldados()
 	_colocar(_nivel.jugador, Vector3(0, 0, -5))
 	_colocar(companero, Vector3(-2.5, 0, -3))
+	# Quieto y a tiro casi un minuto: que no muera, o el compañero deja de combatir.
+	_nivel.jugador.salud.actual = 100000
 	var cubierto := await _hasta(func() -> bool: return companero.estado == Companero.Estado.CUBIERTO, 6.0)
 	_comprobar(cubierto and not nido.ve_a(companero), "el compañero llega a una cobertura que lo oculta")
 	await _captura("6_companero_cubierto")
@@ -155,7 +157,37 @@ func _probar_companero() -> void:
 		"sin enemigos, rodea los obstáculos y sigue al jugador")
 
 
+## El pie que apoya no resbala, y al caer queda tumbada.
+func _probar_figura_animada() -> void:
+	var figura := FiguraAnimada.new()
+	figura.pisa_terreno = false
+	root.add_child(figura)
+	await process_frame
+	figura.set_process(false)
+	var resbalones: Array[float] = []
+	var antes := [Vector3.ZERO, Vector3.ZERO]
+	for i in 180:
+		figura.velocidad = Vector3(0.0, 0.0, -4.0)
+		figura.global_position += figura.velocidad / 60.0
+		figura._process(1.0 / 60.0)
+		var pies := [figura._piezas.botai.global_position, figura._piezas.botad.global_position]
+		var bajo := 0 if pies[0].y < pies[1].y else 1
+		if i > 60 and pies[bajo].y < 0.13:
+			# Solo en horizontal: el tobillo sube y baja al apoyar el talón y la punta.
+			var salto: Vector3 = pies[bajo] - antes[bajo]
+			resbalones.append(Vector2(salto.x, salto.z).length() * 60.0)
+		antes = pies
+	resbalones.sort()
+	_comprobar(not resbalones.is_empty() and resbalones[resbalones.size() / 2] < 0.3, "los pies no resbalan al trotar")
+	figura.caer()
+	for i in 180:
+		figura._process(1.0 / 60.0)
+	_comprobar(figura._piezas.cabeza.position.y < 0.35, "al caer queda en el suelo")
+	figura.free()
+
+
 func _probar_soldados() -> void:
+	await _probar_figura_animada()
 	await _cargar()
 	var jugador := _nivel.jugador
 	var soldados := _nivel.get_node("Soldados").get_children()
