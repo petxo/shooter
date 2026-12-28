@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/fusil.gd" id="fusil"]
 [ext_resource type="Script" path="res://scripts/pieza_fusil.gd" id="pieza"]
+[ext_resource type="Script" path="res://scripts/manos.gd" id="manos"]
 [ext_resource type="Resource" path="res://datos/fusil_cerrojo.tres" id="arma"]
 [ext_resource type="Shader" path="res://materiales/arma.gdshader" id="sombreador"]
 [ext_resource type="Texture2D" path="res://texturas/culata_color.jpg" id="culata_color"]
@@ -88,6 +89,9 @@ cast_shadow = 0
 script = ExtResource("pieza")
 pieza = 4
 material = SubResource("laton")
+
+[node name="Manos" type="Node3D" parent="."]
+script = ExtResource("manos")
 
 [node name="Boca" type="Marker3D" parent="."]
 position = Vector3(0, -0.028, -0.94)

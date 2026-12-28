@@ -234,6 +234,7 @@ func _probar_fusil() -> void:
 	jugador.disparar()
 	await _esperar(0.6)
 	_comprobar(fusil.estado == Fusil.Estado.CERROJO and fusil._cerrojo.position.z > 0.05, "tras disparar acciona el cerrojo")
+	_comprobar(fusil._manos.separacion_pomo(fusil._cerrojo) < 0.01, "la mano derecha mueve el cerrojo")
 	await _captura("12_fusil_cerrojo")
 	await _esperar(0.7)
 	_comprobar(fusil.estado == Fusil.Estado.LISTO and fusil.municion == 4, "queda listo con un cartucho menos")

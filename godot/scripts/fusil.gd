@@ -11,6 +11,9 @@ const POSE_APUNTADO := Vector3(0.0, 0.0, -0.46)
 const GIRO_PALANCA := deg_to_rad(70.0)
 const RECORRIDO_CERROJO := 0.09
 const SEGUNDOS_APARTADO := 0.9
+## Recorrido del peine al recargar: desde fuera de la vista hasta encima de la abertura.
+const PEINE_FUERA := Vector3(0.16, -0.16, 0.14)
+const PEINE_ENCIMA := Vector3(0.0, 0.09, 0.012)
 
 @export var arma: Arma
 
@@ -27,6 +30,8 @@ var _fase_paso := 0.0
 @onready var boca: Marker3D = $Boca
 @onready var _cerrojo: Node3D = $Cerrojo
 @onready var _peine: Node3D = $Peine
+@onready var _cartuchos: Node3D = $Peine/Cartuchos
+@onready var _manos: Manos = $Manos
 @onready var _giro_palanca_inicial: float = _cerrojo.rotation.z
 
 
@@ -128,9 +133,13 @@ func _animar(velocidad: float) -> void:
 			palanca = _tramo(0.14, 0.2) - _tramo(0.8, 0.86)
 			corredera = _tramo(0.2, 0.28) - _tramo(0.7, 0.8)
 			bajado = _tramo(0.0, 0.15) - _tramo(0.85, 1.0)
-			# El peine de cartuchos entra desde arriba con el cerrojo abierto.
-			_peine.visible = _progreso > 0.3 and _progreso < 0.68
-			_peine.position.y = lerpf(0.12, 0.0, _tramo(0.35, 0.6))
+			# La mano trae el peine y lo apoya en la guía; los cartuchos bajan y el cerrojo lo expulsa.
+			_peine.visible = _progreso > 0.32 and _progreso < 0.78
+			var salto := clampf((_progreso - 0.71) / 0.07, 0.0, 1.0)
+			_peine.position = PEINE_FUERA.lerp(PEINE_ENCIMA, _tramo(0.32, 0.43)).lerp(Vector3.ZERO, _tramo(0.43, 0.5)) + Vector3(0.12, 0.12, 0.05) * salto
+			_peine.rotation.z = -salto * 3.0
+			_cartuchos.visible = salto == 0.0
+			_cartuchos.position.y = -0.056 * _tramo(0.53, 0.62)
 		Estado.APARTADO:
 			apartado = _tramo(0.0, 0.3) - _tramo(0.6, 1.0)
 
@@ -142,13 +151,15 @@ func _animar(velocidad: float) -> void:
 	var balanceo := clampf(velocidad / 4.0, 0.0, 1.0) * lerpf(0.008, 0.0015, mira)
 	pose += Vector3(sin(_fase_paso) * balanceo, -absf(cos(_fase_paso)) * balanceo, 0.0)
 	pose += Vector3(0.0, 0.01, 0.07) * _retroceso
-	pose += Vector3(0.0, -0.025, 0.02) * manejo + Vector3(-0.03, -0.03, 0.06) * bajado
+	# Desde la cadera se adelanta para que se vea la mano en el cerrojo; apuntando apenas se mueve.
+	pose += Vector3(-0.02, 0.02, -0.08).lerp(Vector3(0.0, -0.04, -0.03), mira) * manejo + Vector3(-0.03, -0.02, 0.0) * bajado
 	pose += Vector3(0.05, -0.16, 0.08) * apartado
 	position = pose
 	rotation_degrees = Vector3(
 		_retroceso * 3.0 + manejo * 2.0 + bajado * 14.0 - apartado * 16.0,
 		lerpf(1.5, 0.0, mira),
 		manejo * 8.0 + bajado * 22.0)
+	_manos.animar(self, _progreso, _cerrojo, _peine.position + _cartuchos.position * 0.4)
 
 
 ## Avance de 0 a 1 entre dos momentos de la acción en curso.
