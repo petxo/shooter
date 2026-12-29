@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://escenas/granada.tscn" id="base"]
+[ext_resource type="ArrayMesh" path="res://modelos/granadas/palo.obj" id="malla"]
+[ext_resource type="Material" path="res://modelos/granadas/palo.tres" id="material"]
+
+[sub_resource type="CapsuleShape3D" id="forma"]
+radius = 0.04
+height = 0.33
+
+[node name="GranadaPalo" instance=ExtResource("base")]
+
+[node name="Colision" parent="."]
+shape = SubResource("forma")
+
+[node name="Cuerpo" parent="."]
+mesh = ExtResource("malla")
+material_override = ExtResource("material")

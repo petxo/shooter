@@ -1,42 +1,16 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/granada.gd" id="granada"]
-[ext_resource type="Texture2D" path="res://texturas/metal_normal.jpg" id="metal_normal"]
-[ext_resource type="Texture2D" path="res://texturas/metal_arm.jpg" id="metal_arm"]
+[ext_resource type="ArrayMesh" path="res://modelos/granadas/palanca.obj" id="malla"]
+[ext_resource type="Material" path="res://modelos/granadas/palanca.tres" id="material"]
 
 [sub_resource type="PhysicsMaterial" id="rebote"]
 friction = 0.9
 bounce = 0.25
 
-[sub_resource type="SphereShape3D" id="esfera"]
-radius = 0.07
-
-[sub_resource type="StandardMaterial3D" id="hierro"]
-albedo_color = Color(0.2, 0.21, 0.18, 1)
-metallic = 0.4
-roughness = 0.7
-roughness_texture = ExtResource("metal_arm")
-roughness_texture_channel = 1
-normal_enabled = true
-normal_scale = 1.5
-normal_texture = ExtResource("metal_normal")
-uv1_scale = Vector3(6, 6, 6)
-uv1_triplanar = true
-
-[sub_resource type="SphereMesh" id="cuerpo"]
-material = SubResource("hierro")
-radius = 0.055
-height = 0.13
-radial_segments = 8
-rings = 4
-
-[sub_resource type="CylinderMesh" id="espoleta"]
-material = SubResource("hierro")
-top_radius = 0.016
-bottom_radius = 0.02
-height = 0.05
-radial_segments = 6
-rings = 0
+[sub_resource type="CapsuleShape3D" id="forma"]
+radius = 0.035
+height = 0.125
 
 [node name="Granada" type="RigidBody3D"]
 collision_layer = 0
@@ -50,11 +24,8 @@ angular_damp = 5.0
 script = ExtResource("granada")
 
 [node name="Colision" type="CollisionShape3D" parent="."]
-shape = SubResource("esfera")
+shape = SubResource("forma")
 
 [node name="Cuerpo" type="MeshInstance3D" parent="."]
-mesh = SubResource("cuerpo")
-
-[node name="Espoleta" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.08, 0)
-mesh = SubResource("espoleta")
+mesh = ExtResource("malla")
+material_override = ExtResource("material")

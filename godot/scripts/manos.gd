@@ -24,12 +24,11 @@ func _ready() -> void:
 	add_child(_izquierda)
 	_izquierda.add_child(_granada)
 	var modelo: Node3D = preload("res://escenas/granada.tscn").instantiate()
-	for nombre: String in ["Cuerpo", "Espoleta"]:
-		var pieza: MeshInstance3D = modelo.get_node(nombre).duplicate()
-		pieza.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_granada.add_child(pieza)
+	var pieza: MeshInstance3D = modelo.get_node("Cuerpo").duplicate()
+	pieza.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_granada.add_child(pieza)
 	modelo.free()
-	_granada.transform = Transform3D(Basis(Vector3.FORWARD, PI / 2), Vector3(0.0, -0.062, -0.07))
+	_granada.transform = Transform3D(Basis(Vector3.FORWARD, PI / 2), Vector3(0.012, -0.046, -0.074))
 
 
 ## Distancia de los dedos de la mano derecha al pomo del cerrojo.
@@ -58,12 +57,12 @@ func animar(fusil: Fusil, progreso: float, cerrojo: Node3D, peine: Vector3) -> v
 			# El brazo se mueve respecto a la cámara, no con el fusil.
 			var camara := fusil.transform.affine_inverse()
 			var centro := _granada.position
-			var abajo := camara * _izquierda.sitio(Vector3(0.1, 0.9, -0.3), Vector3(0.2, 0.0, -1.0), centro, Vector3(-0.32, -0.36, -0.32))
-			var atras := camara * _izquierda.sitio(Vector3(0.05, 0.95, 0.3), Vector3(0.2, 0.2, -1.0), centro, Vector3(-0.27, 0.07, -0.36))
+			var abajo := camara * _izquierda.sitio(Vector3(0.1, 0.9, -0.3), Vector3(0.2, 0.0, -1.0), centro, Vector3(-0.28, -0.36, -0.34))
+			var atras := camara * _izquierda.sitio(Vector3(0.05, 0.95, 0.3), Vector3(0.2, 0.2, -1.0), centro, Vector3(-0.23, 0.05, -0.38))
 			var suelta := camara * _izquierda.sitio(Vector3(0.1, 0.75, -0.65), Vector3(0.1, -0.6, -0.8), centro, Vector3(-0.2, 0.05, -0.47))
 			var sigue := camara * _izquierda.sitio(Vector3(0.3, -0.45, -0.85), Vector3(0.1, -0.9, 0.4), centro, Vector3(-0.12, -0.24, -0.6))
-			pasos_izquierda = [[0.0, cana, Mano.Postura.ABARCAR], [SUELTA * 0.35, abajo, Mano.Postura.ABARCAR], [SUELTA * 0.72, atras, Mano.Postura.ABARCAR],
-				[SUELTA, suelta, Mano.Postura.ABARCAR], [SUELTA + 0.16, sigue, Mano.Postura.ABARCAR], [0.95, cana, Mano.Postura.ABARCAR]]
+			pasos_izquierda = [[0.0, cana, Mano.Postura.ABARCAR], [SUELTA * 0.35, abajo, Mano.Postura.PUNO], [SUELTA * 0.72, atras, Mano.Postura.PUNO],
+				[SUELTA, suelta, Mano.Postura.PUNO], [SUELTA + 0.16, sigue, Mano.Postura.ABARCAR], [0.95, cana, Mano.Postura.ABARCAR]]
 			_granada.visible = progreso > SUELTA * 0.3 and progreso < SUELTA
 	# Con la mano en la empuñadura el codo va abajo; se abre a medida que se aleja de ella.
 	_seguir(_derecha, pasos, progreso, CODO_DERECHO)

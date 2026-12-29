@@ -51,6 +51,8 @@ var apuntado := 0.0
 
 var _piezas := {}
 var _arma: MeshInstance3D
+## La de palo, en la mano mientras arma el brazo.
+var _granada: MeshInstance3D
 var _marcha := 0.0
 var _tiempo := randf() * 10.0
 var _retroceso := 0.0
@@ -99,6 +101,9 @@ func _ready() -> void:
 			_piezas[nombre + lado] = _agregar(mallas[nombre])
 	_arma = _agregar(PiezasSoldado.ametralladora() if lleva == Arma3D.AMETRALLADORA else PiezasSoldado.fusil(fusil))
 	_arma.visible = lleva != Arma3D.NINGUNA
+	_granada = _agregar(preload("res://modelos/granadas/palo.obj"))
+	_granada.material_override = preload("res://modelos/granadas/palo.tres")
+	_granada.visible = false
 	_posar()
 	set_process(not Engine.is_editor_hint())
 
@@ -442,6 +447,12 @@ func _posar_brazos(cadera: Vector3, tronco: Basis, cuello: Vector3, mirada: Basi
 			codo.y = maxf(codo.y, _suelo(codo) + 0.06)
 		_tender("brazo" + letra, hombro, codo, Vector3.FORWARD)
 		_tender("antebrazo" + letra, codo, mano, Vector3.FORWARD)
+		if lado > 0.0:
+			_granada.visible = _lanzamiento > SEGUNDOS_RECOGER_BRAZO and caido == 0.0
+			# Coge el mango por abajo, con la cabeza hacia arriba y atrás.
+			var antebrazo := (mano - codo).normalized()
+			var mango := (Vector3(0.0, 1.0, 0.7).slide(antebrazo).normalized() + antebrazo * 0.4).normalized()
+			_granada.transform = Transform3D(Basis(Quaternion(Vector3.UP, mango)), mano + mango * 0.08)
 
 
 func _colocar_arma(cadera: Vector3, tronco: Basis, caido: float) -> Transform3D:

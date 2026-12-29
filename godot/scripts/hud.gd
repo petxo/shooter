@@ -13,6 +13,8 @@ const CREDITOS := [
 	"sketchfab.com/3d-models/gewehr-98-ww1-387295724d4d40c3867098e096a63318 | creativecommons.org/licenses/by/4.0",
 	"Ametralladora: \"low-poly MG-08\", de D_U (sketchfab.com/DU1701), modificada. Licencia CC BY 4.0",
 	"sketchfab.com/3d-models/low-poly-mg-08-9663a9148db14ed29155b69aaa16db10 | creativecommons.org/licenses/by/4.0",
+	"Granadas: \"WW1 Grenades\", de thomasvansteelandt (sketchfab.com/thomasvansteelandt), modificadas. Licencia CC BY 4.0",
+	"sketchfab.com/3d-models/ww1-grenades-88f06fc7905b4be0a980a417919cb631 | creativecommons.org/licenses/by/4.0",
 ]
 
 @export var nivel: Nivel

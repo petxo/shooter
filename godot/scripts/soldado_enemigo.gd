@@ -4,6 +4,7 @@ extends Soldado
 ## cobertura; si no le queda ninguna, planta cara al descubierto. Quien defiende una trinchera no
 ## sale de ella, ni entra quien está fuera.
 
+const GRANADA := preload("res://escenas/granada_palo.tscn")
 const DESNIVEL_MAXIMO := 0.4
 
 ## Distancia máxima a su puesto inicial a la que acepta moverse.
@@ -86,7 +87,7 @@ func aplazar_granada(segundos: float) -> void:
 
 
 func _soltar_granada() -> void:
-	var granada: Granada = Jugador.GRANADA.instantiate()
+	var granada: Granada = GRANADA.instantiate()
 	granada.enemiga = true
 	granada.segundos_mecha = MECHA
 	granada.dano = DANO

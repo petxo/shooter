@@ -474,7 +474,7 @@ func _probar_asalto() -> void:
 		soldado.salud.recibir_dano(100)
 	_comprobar(_nivel.objetivo_cumplido and "trinchera tomada" in _objetivo(_nivel), "al caer todos, la trinchera está tomada")
 	var hud := _nivel.get_node("Interfaz/HUD")
-	_comprobar(hud.muestra_creditos() and "remidoes3d" in hud.CREDITOS[0] and "Janovich" in hud.CREDITOS[2] and "DU1701" in hud.CREDITOS[4],
+	_comprobar(hud.muestra_creditos() and "remidoes3d" in hud.CREDITOS[0] and "Janovich" in hud.CREDITOS[2] and "DU1701" in hud.CREDITOS[4] and "thomas" in hud.CREDITOS[6],
 		"al terminar se cita a los autores de las armas")
 	await _captura("30_creditos")
 

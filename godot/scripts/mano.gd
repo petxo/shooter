@@ -5,7 +5,7 @@ extends Node3D
 ## así que se puede pasar de una a otra poco a poco.
 
 ## Dedos cerrados sobre algo grueso, cerrados en la empuñadura con el índice en el gatillo, y en pinza.
-enum Postura { ABARCAR, EMPUNAR, PINZA }
+enum Postura { ABARCAR, EMPUNAR, PINZA, PUNO }
 
 const PIEL := Color(0.48, 0.385, 0.32)
 const NUDILLO := Color(0.45, 0.33, 0.27)
@@ -21,12 +21,14 @@ const DOBLECES := {
 	Postura.ABARCAR: [[42, 48, 28], [44, 50, 30], [47, 52, 32], [50, 54, 34]],
 	Postura.EMPUNAR: [[22, 38, 22], [62, 68, 38], [66, 70, 40], [68, 72, 42]],
 	Postura.PINZA: [[52, 44, 22], [58, 52, 28], [64, 62, 36], [68, 68, 40]],
+	Postura.PUNO: [[58, 64, 36], [62, 68, 38], [66, 70, 40], [68, 72, 42]],
 }
 ## Dirección de los tres huesos del pulgar, por postura.
 const PULGAR := {
 	Postura.ABARCAR: [Vector3(0.8, -0.5, -0.35), Vector3(0.72, -0.5, -0.6), Vector3(0.7, -0.3, -0.7)],
 	Postura.EMPUNAR: [Vector3(0.4, -0.4, -0.85), Vector3(0.12, -0.35, -0.95), Vector3(-0.05, -0.3, -1.0)],
 	Postura.PINZA: [Vector3(0.45, -0.72, -0.55), Vector3(0.08, -0.62, -0.78), Vector3(0.0, -0.3, -0.95)],
+	Postura.PUNO: [Vector3(0.75, -0.6, -0.3), Vector3(0.45, -0.8, -0.4), Vector3(0.1, -0.8, -0.6)],
 }
 const BASE_PULGAR := Vector3(0.024, -0.006, -0.03)
 const HUESOS_PULGAR := [0.04, 0.032, 0.026]
@@ -56,7 +58,7 @@ func _init(derecha: bool, tela: Color) -> void:
 
 ## Reparte la mano entre dos posturas.
 func poner_postura(desde: Postura, hasta: Postura, avance: float) -> void:
-	for p: Postura in [Postura.EMPUNAR, Postura.PINZA]:
+	for p: Postura in [Postura.EMPUNAR, Postura.PINZA, Postura.PUNO]:
 		_malla.set_blend_shape_value(p - 1, (1.0 - avance if p == desde else 0.0) + (avance if p == hasta else 0.0))
 
 
@@ -117,8 +119,9 @@ static func _mano(lado: float) -> ArrayMesh:
 	malla.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
 	malla.add_blend_shape("empunar")
 	malla.add_blend_shape("pinza")
+	malla.add_blend_shape("puno")
 	var formas := []
-	for p: Postura in [Postura.EMPUNAR, Postura.PINZA]:
+	for p: Postura in [Postura.EMPUNAR, Postura.PINZA, Postura.PUNO]:
 		var datos := _postura(p, lado)
 		var forma := []
 		forma.resize(Mesh.ARRAY_MAX)
