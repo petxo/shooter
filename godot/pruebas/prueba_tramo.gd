@@ -26,7 +26,7 @@ func _ejecutar() -> void:
 		"fusil": _probar_fusil, "ambiente": _probar_ambiente, "terreno": _probar_terreno,
 		"trinchera": _probar_trinchera, "asalto": _probar_asalto,
 		"granadas": _probar_granadas, "defensa": _probar_defensa, "flanqueo": _probar_flanqueo, "control": _probar_control,
-		"bateria": _probar_bateria,
+		"bateria": _probar_bateria, "piezas": _probar_piezas,
 	}
 	# El ratón solo se puede capturar con ventana.
 	if _capturar:
@@ -830,6 +830,45 @@ func _probar_bateria() -> void:
 	Input.action_release("usar")
 	await _hasta(func() -> bool: return _nivel.bateria.canon.destrozado, 10.0)
 	_comprobar(not _nivel.jugador.salud.esta_vivo() and not _nivel.objetivo_cumplido, "quien se queda al lado muere y no cumple la misión")
+
+
+## Las piezas de edificio modeladas en Blender.
+func _probar_piezas() -> void:
+	await _cargar()
+	_quitar_soldados()
+	_nivel.ametralladora.set_physics_process(false)
+	var jugador := _nivel.jugador
+	var piezas := {}
+	var sitios := {"pared_puerta": Vector3(0, 0, -1), "pared_ventana": Vector3(4, 0, -1), "pared_lisa": Vector3(-4, 0, -1),
+		"tejado": Vector3(0, 0, -1), "esquina": Vector3(-8, 0, -1), "vigas": Vector3(9, 0, -1)}
+	for nombre: String in sitios:
+		var pieza := PiezaModelada.new()
+		pieza.pieza = nombre
+		_nivel.escenario.add_child(pieza)
+		pieza.global_position = sitios[nombre]
+		piezas[nombre] = pieza
+	_comprobar(piezas.values().all(func(p: PiezaModelada) -> bool: return not p._cajas.is_empty() and p.find_children("*", "MultiMeshInstance3D", true, false).size() > 0),
+		"las seis tienen malla y colisión")
+	_nivel._calcular_navegacion()
+	await _esperar(0.5)
+	var cruza := func(x: float, y: float) -> bool: return Vision.libre(jugador, Vector3(x, y, 1), Vector3(x, y, -3))
+	_comprobar(cruza.call(4.0, 1.5) and not cruza.call(4.0, 0.5) and not cruza.call(2.5, 1.5), "se dispara por la ventana, pero no a través de la pared")
+	_comprobar(cruza.call(0.0, 1.0) and not cruza.call(-3.0, 1.5) and not cruza.call(-7.5, 1.5), "las demás paredes paran las balas")
+	_comprobar(cruza.call(9.0, 1.4) and not cruza.call(9.0, 0.7), "las vigas solo tapan agachado")
+	var camino := NavigationServer3D.map_get_path(jugador.get_world_3d().navigation_map, Vector3(0, 0, 1.5), Vector3(0, 0, -3.5), true)
+	var largo := 0.0
+	for i in range(1, camino.size()):
+		largo += camino[i].distance_to(camino[i - 1])
+	_comprobar(camino.size() > 1 and camino[-1].distance_to(Vector3(0, 0, -3.5)) < 1.0 and largo < 6.0, "los soldados pueden cruzar la puerta (%.1f m)" % largo)
+	_colocar(jugador, Vector3(0, 0, 1.5))
+	jugador.rotation = Vector3.ZERO
+	await _esperar(0.2)
+	Input.action_press("avanzar")
+	await _esperar(1.4)
+	Input.action_release("avanzar")
+	_comprobar(jugador.global_position.z < -2.5, "y el jugador también")
+	jugador.rotation = Vector3(0.0, PI, 0.0)
+	await _captura("38_piezas")
 
 
 func _pulsar_reiniciar(con_mayus: bool) -> void:
