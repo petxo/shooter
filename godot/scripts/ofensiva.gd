@@ -116,7 +116,7 @@ func _bombardear(delta: float) -> void:
 	if _caidos % uno_cercano_de_cada != 0:
 		# A los lados y detrás de las posiciones enemigas, lo bastante cerca para verse en la niebla.
 		var lateral := randf_range(12.0, 24.0) if randf() < 0.7 else randf_range(0.0, 12.0)
-		var fondo := randf_range(-36.0, -14.0) if lateral >= 12.0 else randf_range(-46.0, -38.0)
+		var fondo := randf_range(-36.0, -14.0) if lateral >= 12.0 else randf_range(-43.0, -38.0)
 		artilleria.lanzar(Vector3(lado * lateral, 0.0, fondo), 0.3, 1.7)
 		return
 	# Delante, a los lados del camino de salida, o detrás de la trinchera.

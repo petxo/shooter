@@ -1,6 +1,7 @@
 class_name PuntoControl
 extends Marker3D
-## Guarda la partida cuando caen los enemigos de «exigidos». Al reiniciar, Nivel lo repone: el
+## Guarda la partida cuando caen los enemigos de «exigidos». Puede haber varios: vale el de mayor
+## «orden» de los alcanzados. Al reiniciar, Nivel lo repone: el
 ## jugador aparece aquí, curado y con su munición, y los enemigos abatidos hasta entonces no vuelven.
 ## El sitio y su orientación son los de este nodo; debe quedar fuera de la vista de los demás enemigos.
 
@@ -8,6 +9,8 @@ extends Marker3D
 @export var companero: Companero
 @export var ofensiva: Ofensiva
 @export var exigidos: Array[Node3D]
+@export var orden := 1
+@export var mensaje := "primera línea tomada."
 ## Dónde aparece el compañero, respecto al jugador.
 @export var sitio_companero := Vector3(-1.2, 0.0, 0.9)
 
@@ -38,11 +41,16 @@ static func olvidar() -> void:
 func preparar() -> void:
 	for enemigo: Node3D in get_tree().get_nodes_in_group("enemigos"):
 		_enemigos[owner.get_path_to(enemigo)] = enemigo
-	if hay_guardado():
+	if _guardado.get("orden", 0) == orden:
 		_reponer()
+	if _guardado.get("orden", 0) >= orden:
 		return
 	for enemigo in exigidos:
 		enemigo.salud.agotada.connect(_comprobar)
+
+
+func en_pie() -> int:
+	return exigidos.filter(_en_pie).size()
 
 
 ## Queda en pie alguno de los que hay que abatir para guardar.
@@ -51,15 +59,16 @@ func pendiente() -> bool:
 
 
 func _comprobar() -> void:
-	if hay_guardado() or not jugador.salud.esta_vivo() or pendiente():
+	if _guardado.get("orden", 0) >= orden or not jugador.salud.esta_vivo() or pendiente():
 		return
 	_guardado = {
+		"orden": orden,
 		"caidos": _enemigos.keys().filter(func(ruta: NodePath) -> bool: return not _en_pie(_enemigos[ruta])),
 		"municion": jugador.fusil.municion,
 		"reserva": maxi(jugador.fusil.reserva, reserva_minima),
 		"granadas": maxi(jugador.granadas, granadas_minimas),
 	}
-	ofensiva.decir("Punto de control: primera línea tomada.", 4.0)
+	ofensiva.decir("Punto de control: " + mensaje, 4.0)
 
 
 ## Recibe Variant porque un enemigo abatido puede ser una instancia ya liberada.

@@ -84,6 +84,16 @@ static func disparo(mundo: Node, punto: Vector3, direccion: Vector3) -> void:
 	_polvo(mundo, punto, direccion, 4, 0.8, 0.18, Color(0.62, 0.61, 0.58))
 
 
+## Disparo de un cañón: fogonazo grande y nube de humo hacia delante.
+static func canonazo(mundo: Node, punto: Vector3, direccion: Vector3) -> void:
+	_luz(mundo, punto + direccion, Color(1.0, 0.65, 0.3), 14.0, 24.0, 0.14)
+	_llama(mundo, punto + direccion * 0.5, 2.6, 0.12)
+	_llama(mundo, punto + direccion * 1.5, 1.7, 0.1)
+	_chispas(mundo, punto, direccion, 16, 16.0, 0.02, 0.4)
+	_polvo(mundo, punto + direccion * 0.5, direccion, 18, 2.8, 1.5, COLOR_POLVO, 7.0)
+	Sonidos.reproducir(mundo, Sonidos.EXPLOSION_CERCANA, punto, 1.0)
+
+
 ## Proyectil de artillería. Es solo ambiente: no hace daño.
 static func explosion(mundo: Node, punto: Vector3, escala := 1.0) -> void:
 	_luz(mundo, punto + Vector3.UP * 1.5 * escala, Color(1.0, 0.6, 0.25), 12.0 * escala, 30.0 * escala, 0.18)

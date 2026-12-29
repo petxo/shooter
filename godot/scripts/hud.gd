@@ -3,7 +3,7 @@ extends Control
 
 const DURACION_DANO := 0.15
 const DURACION_IMPACTO := 0.3
-const CONTROLES := "WASD mover | Clic izq. disparar, der. apuntar | R recargar | G granada | Ctrl agacharse | Espacio saltar | Intro reintentar (Mayús: de cero) | Esc soltar ratón"
+const CONTROLES := "WASD mover | Clic izq. disparar, der. apuntar | R recargar | G granada | F usar | Ctrl agacharse | Espacio saltar | Intro reintentar (Mayús: de cero) | Esc soltar ratón"
 
 ## Las licencias de los modelos (modelos/*/LICENCIA.md) obligan a citarlos dentro del juego.
 const CREDITOS := [
@@ -15,6 +15,8 @@ const CREDITOS := [
 	"sketchfab.com/3d-models/low-poly-mg-08-9663a9148db14ed29155b69aaa16db10 | creativecommons.org/licenses/by/4.0",
 	"Granadas: \"WW1 Grenades\", de thomasvansteelandt (sketchfab.com/thomasvansteelandt), modificadas. Licencia CC BY 4.0",
 	"sketchfab.com/3d-models/ww1-grenades-88f06fc7905b4be0a980a417919cb631 | creativecommons.org/licenses/by/4.0",
+	"Cañones: \"WW1 Artillery\", de Lukas Bobor (sketchfab.com/LukasBobor), modificados. Licencia CC BY 4.0",
+	"sketchfab.com/3d-models/ww1-artillery-4ee955fda8db4a2ea9e6a5fe7beded21 | creativecommons.org/licenses/by/4.0",
 ]
 
 @export var nivel: Nivel
@@ -36,19 +38,23 @@ func _process(delta: float) -> void:
 
 
 func texto_objetivo() -> String:
+	if nivel.objetivo_cumplido:
+		return "Objetivo cumplido: cañón inutilizado. Pulsa Intro para volver a jugar."
 	if not jugador.salud.esta_vivo():
 		if PuntoControl.hay_guardado():
 			return "Has caído. Pulsa Intro para volver al punto de control."
 		return "Has caído. Pulsa Intro para volver a intentarlo."
-	if nivel.objetivo_cumplido:
-		return "Objetivo cumplido: trinchera tomada. Pulsa Intro para volver a jugar."
 	if nivel.en_trinchera():
 		return nivel.ofensiva.objetivo()
+	if nivel.bateria.carga != null:
+		return "Objetivo: ¡aléjate! La carga estalla en %d s." % ceili(nivel.bateria.carga.segundos_restantes())
 	if nivel.ametralladora_en_pie():
-		return "Objetivo: flanquea y elimina la ametralladora. Enemigos en pie: %d" % nivel.enemigos_en_pie()
+		return "Objetivo: flanquea y elimina la ametralladora. Enemigos en pie: %d" % nivel.punto_control.en_pie()
 	if nivel.punto_control.pendiente():
-		return "Objetivo: acaba con los tiradores de los muros. Enemigos en pie: %d" % nivel.enemigos_en_pie()
-	return "Objetivo: toma la trinchera enemiga. Enemigos en pie: %d" % nivel.enemigos_en_pie()
+		return "Objetivo: acaba con los tiradores de los muros. Enemigos en pie: %d" % nivel.punto_control.en_pie()
+	if nivel.punto_trinchera.pendiente():
+		return "Objetivo: toma la trinchera enemiga. Enemigos en pie: %d" % nivel.punto_trinchera.en_pie()
+	return "Objetivo: sal por detrás de la trinchera y vuela el cañón. Está a %d m." % roundi(nivel.bateria.distancia())
 
 
 func texto_municion() -> String:
@@ -91,9 +97,22 @@ func _avisar_granadas(centro: Vector2) -> void:
 	var color := Color(1.0, 0.25, 0.1, 1.0 if fposmod(restante * (3.0 if restante > 1.5 else 7.0), 1.0) < 0.6 else 0.35)
 	var base := centro + direccion * 95.0
 	draw_colored_polygon(PackedVector2Array([base + direccion * 26.0, base + lado * 15.0, base - lado * 15.0]), color)
-	var texto := "¡GRANADA!  %d m" % roundi(hacia.length())
+	var texto := "%s  %d m" % [granada.aviso, roundi(hacia.length())]
 	var ancho := get_theme_default_font().get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 	_texto(centro + Vector2(-ancho * 0.5, 150.0), texto, 24, Color(1.0, 0.5, 0.3))
+
+
+## Qué hacer junto al cañón y cuánto falta.
+func _avisar_carga(centro: Vector2) -> void:
+	if not nivel.bateria.puede_colocar():
+		return
+	var texto := "Mantén F para colocar la carga"
+	var ancho := get_theme_default_font().get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	_texto(centro + Vector2(-ancho * 0.5, 60.0), texto, 22)
+	if nivel.bateria.progreso > 0.0:
+		var barra := Rect2(centro + Vector2(-110.0, 74.0), Vector2(220.0, 10.0))
+		draw_rect(barra, Color(0, 0, 0, 0.6))
+		draw_rect(Rect2(barra.position, Vector2(barra.size.x * nivel.bateria.progreso, barra.size.y)), Color(1.0, 0.75, 0.3))
 
 
 func _draw() -> void:
@@ -111,6 +130,7 @@ func _draw() -> void:
 			draw_line(centro + esquina * 16.0, centro + esquina * 9.0, Color(1.0, 0.2, 0.1), 2.0)
 
 	_avisar_granadas(centro)
+	_avisar_carga(centro)
 	_texto(Vector2(30, 40), texto_objetivo(), 20)
 	_texto(Vector2(30, 65), CONTROLES, 15)
 	if muestra_creditos():

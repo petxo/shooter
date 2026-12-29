@@ -22,7 +22,7 @@ const BORDE := 4.0
 ## Donde se reparten los cráteres aleatorios y el decorado. Cambiarla los cambia todos de sitio.
 @export var zona_azar := Rect2(-30.0, -70.0, 60.0, 80.0)
 ## Zona de juego: aquí los cráteres aleatorios son pequeños y no estorban.
-@export var zona_juego := Rect2(-13.5, -37.0, 27.0, 50.0)
+@export var zona_juego := Rect2(-13.5, -60.0, 27.0, 73.0)
 @export var altura_relieve := 0.45
 @export var crateres_aleatorios := 70
 ## Círculos sin relieve: x y z son el centro; la componente y, el radio.

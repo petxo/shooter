@@ -26,6 +26,7 @@ func _ejecutar() -> void:
 		"fusil": _probar_fusil, "ambiente": _probar_ambiente, "terreno": _probar_terreno,
 		"trinchera": _probar_trinchera, "asalto": _probar_asalto,
 		"granadas": _probar_granadas, "defensa": _probar_defensa, "flanqueo": _probar_flanqueo, "control": _probar_control,
+		"bateria": _probar_bateria,
 	}
 	# El ratón solo se puede capturar con ventana.
 	if _capturar:
@@ -90,7 +91,7 @@ func _probar_basico() -> void:
 	_apuntar(_nivel.ametralladora.global_position + Vector3.UP * 0.5)
 	jugador.disparar()
 	await _esperar(0.1)
-	_comprobar(_nivel.objetivo_cumplido, "dos impactos cumplen el objetivo")
+	_comprobar(not _nivel.ametralladora_en_pie(), "dos impactos acaban con la ametralladora")
 	_comprobar(not is_instance_valid(_nivel.ametralladora) and _nivel.has_node("Figura"),
 		"la posición queda fuera de combate y su arma sigue ahí")
 	await _esperar(0.8)
@@ -190,7 +191,8 @@ func _probar_soldados() -> void:
 	await _probar_figura()
 	await _cargar()
 	var jugador := _nivel.jugador
-	var soldados := _nivel.get_node("Soldados").get_children()
+	# Los de la batería no combaten todavía.
+	var soldados := _nivel.get_node("Soldados").get_children().filter(func(s: SoldadoEnemigo) -> bool: return not s.en_espera)
 	_nivel.get_node("Companero").queue_free()
 	var cubiertos := await _hasta(func() -> bool:
 		return soldados.all(func(s: Soldado) -> bool: return s.estado == Soldado.Estado.CUBIERTO and not s.ve_a(jugador)), 3.0)
@@ -231,7 +233,7 @@ func _probar_soldados() -> void:
 	await _esperar(1.3)
 	_apuntar(derecho.global_position + Vector3.UP * 1.55)
 	jugador.disparar()
-	_comprobar(not derecho.salud.esta_vivo() and _nivel.objetivo_cumplido, "cae y se cumple el objetivo")
+	_comprobar(not derecho.salud.esta_vivo(), "un segundo disparo lo abate")
 	await _esperar(0.6)
 	await _esperar(0.4)
 	var cabeza: Node3D = derecho.get_node("Figura")._piezas.cabeza
@@ -474,11 +476,8 @@ func _probar_asalto() -> void:
 	await _captura("25_dentro")
 	for soldado in defensores:
 		soldado.salud.recibir_dano(100)
-	_comprobar(_nivel.objetivo_cumplido and "trinchera tomada" in _objetivo(_nivel), "al caer todos, la trinchera está tomada")
-	var hud := _nivel.get_node("Interfaz/HUD")
-	_comprobar(hud.muestra_creditos() and "remidoes3d" in hud.CREDITOS[0] and "Janovich" in hud.CREDITOS[2] and "DU1701" in hud.CREDITOS[4] and "thomas" in hud.CREDITOS[6],
-		"al terminar se cita a los autores de las armas")
-	await _captura("30_creditos")
+	_comprobar(not _nivel.objetivo_cumplido and "vuela el cañón" in _objetivo(_nivel) and "trinchera tomada" in _nivel.ofensiva.subtitulo,
+		"al caer todos, la trinchera está tomada y toca el cañón")
 
 	for lado: float in [-1.0, 1.0]:
 		_colocar(jugador, Vector3(11.5 * lado, 0, -25.5))
@@ -489,6 +488,14 @@ func _probar_asalto() -> void:
 		Input.action_release("avanzar")
 		_comprobar(jugador.global_position.y < -1.4 and jugador.global_position.z < -30.0,
 			"se entra andando por la rampa %s" % ("izquierda" if lado < 0.0 else "derecha"))
+	for x: float in [-6.0, 5.0]:
+		_colocar(jugador, Vector3(x, 0, -35.2))
+		jugador.rotation = Vector3.ZERO
+		await _esperar(0.2)
+		Input.action_press("avanzar")
+		await _esperar(1.6)
+		Input.action_release("avanzar")
+		_comprobar(jugador.global_position.y > -0.6 and jugador.global_position.z < -39.5, "se sale andando por detrás (x = %d)" % x)
 
 
 func _probar_granadas() -> void:
@@ -581,7 +588,7 @@ func _probar_defensa() -> void:
 			# Reacciona cuando ya ha caído y dobla la esquina.
 			Input.action_press("avanzar")
 			await _hasta(func() -> bool:
-				_encarar_camino(jugador, Vector3(-7.2, -1.6, -35.4))
+				_encarar_camino(jugador, Vector3(-4.0, -1.6, -35.3))
 				return not hay_granada.call(), 3.0)
 			Input.action_release("avanzar")
 		else:
@@ -705,23 +712,124 @@ func _probar_control() -> void:
 	_comprobar(jugador.salud.actual == 100 and Vector2(jugador.position.x - sitio.x, jugador.position.z - sitio.z).length() < 0.3,
 		"Intro devuelve al punto de control, curado")
 	_comprobar(jugador.fusil.municion == 2 and jugador.fusil.reserva == 30 and jugador.granadas == 3, "conserva la munición, con un mínimo")
-	_comprobar(_nivel.enemigos_en_pie() == 3 and not _nivel.ametralladora_en_pie() and _nivel.has_node("Figura"),
+	_comprobar(_nivel.enemigos_en_pie() == 8 and not _nivel.ametralladora_en_pie() and _nivel.has_node("Figura"),
 		"los abatidos no vuelven y el tirador sigue tendido")
 	_comprobar("toma la trinchera" in _objetivo(_nivel) and _nivel.ofensiva.fase == Ofensiva.Fase.ATAQUE, "no se repite el bombardeo")
 	await _esperar(6.0)
 	_comprobar(jugador.salud.actual == 100, "se aparece a cubierto")
 	var companero: Companero = _nivel.get_node("Companero")
 	_comprobar(companero.global_position.distance_to(jugador.global_position) < 14.0, "el compañero está al lado")
-	for enemigo: Node in get_nodes_in_group("enemigos"):
-		enemigo.salud.recibir_dano(100)
+
+	for enemigo: Node3D in _nivel.punto_trinchera.exigidos:
+		if is_instance_valid(enemigo):
+			enemigo.salud.recibir_dano(100)
+	_comprobar("trinchera tomada" in _nivel.ofensiva.subtitulo, "al caer la trinchera se vuelve a guardar")
+	jugador.salud.recibir_dano(100)
+	await _pulsar_reiniciar(false)
+	jugador = _nivel.jugador
+	await _captura("32_segundo_punto")
+	_comprobar(jugador.global_position.y < -1.2 and jugador.global_position.z < -30.0 and _nivel.enemigos_en_pie() == 5,
+		"se vuelve dentro de la trinchera tomada")
+	await _esperar(8.0)
+	_comprobar(jugador.salud.actual == 100, "y a cubierto de la batería")
+	_nivel.bateria._volar()
 	_comprobar(_nivel.objetivo_cumplido, "la misión se puede terminar desde ahí")
 	await _pulsar_reiniciar(false)
-	_comprobar(not PuntoControl.hay_guardado() and _nivel.enemigos_en_pie() == 7, "tras ganar, Intro empieza de cero")
+	_comprobar(not PuntoControl.hay_guardado() and _nivel.enemigos_en_pie() == 12, "tras ganar, Intro empieza de cero")
 
 	for nombre: String in ["Ametralladora", "Soldados/Izquierdo", "Soldados/Derecho"]:
 		_nivel.get_node(nombre).salud.recibir_dano(100)
 	await _pulsar_reiniciar(true)
 	_comprobar(not PuntoControl.hay_guardado() and _nivel.en_trinchera(), "Mayús+Intro empieza de cero")
+
+
+## El cañón del final: sus servidores, la carga y la explosión.
+func _probar_bateria() -> void:
+	await _cargar()
+	var jugador := _nivel.jugador
+	var bateria := _nivel.bateria
+	var servidores := bateria.servidores.duplicate()
+	_nivel.get_node("Companero").queue_free()
+	_nivel.ametralladora.set_physics_process(false)
+	for soldado: Node in _nivel.get_node("Soldados").get_children():
+		if not soldado in servidores:
+			soldado.set_physics_process(false)
+	_colocar(jugador, Vector3(0, 0, -29))
+	jugador.rotation = Vector3.ZERO
+	bateria._espera = 0.1
+	await _esperar(0.2)
+	await _captura("33_canonazo")
+	_comprobar(bateria._espera > 5.0 and jugador.salud.actual == 100, "el cañón dispara a lo lejos")
+	await _esperar(6.0)
+	_comprobar(servidores.all(func(s: SoldadoEnemigo) -> bool: return s.en_espera and s._rival == null), "sus servidores siguen a lo suyo")
+	for exigido: Node3D in _nivel.punto_trinchera.exigidos:
+		exigido.salud.recibir_dano(100)
+	await _esperar(1.0)
+	_comprobar(servidores.all(func(s: SoldadoEnemigo) -> bool: return not s.en_espera and s._rival == jugador), "al caer la trinchera, lo defienden")
+	_colocar(jugador, Vector3(5, 0, -40))
+	jugador.salud.maxima = 100000
+	jugador.salud.actual = 100000
+	jugador.rotation = Vector3(0, 0.15, 0)
+	await _esperar(6.0)
+	await _captura("34_bateria")
+	await _esperar(14.0)
+	_comprobar(jugador.salud.actual < 100000, "disparan a quien se acerca")
+	_comprobar(servidores.all(func(s: SoldadoEnemigo) -> bool: return s.global_position.y > -1.0), "ninguno se mete en la trinchera")
+	for servidor: Node3D in servidores:
+		servidor.salud.recibir_dano(100)
+
+	# Se llega andando desde la trinchera.
+	_colocar(jugador, Vector3(5, 0, -35.2))
+	Input.action_press("avanzar")
+	var llega := await _hasta(func() -> bool:
+		_encarar_camino(jugador, Vector3(4.8, 0, -51.4))
+		return bateria.puede_colocar(), 20.0)
+	Input.action_release("avanzar")
+	_comprobar(llega, "se llega andando al cañón")
+	await _esperar(0.3)
+	_apuntar(bateria.canon.recamara())
+	await _captura("35_canon")
+	Input.action_press("usar")
+	await _esperar(1.5)
+	_comprobar(bateria.progreso > 0.4 and not jugador.disparar(), "con las manos ocupadas no se dispara")
+	Input.action_release("usar")
+	await _esperar(0.1)
+	_comprobar(bateria.progreso == 0.0 and bateria.carga == null, "soltar la tecla cancela")
+	Input.action_press("usar")
+	await _esperar(bateria.segundos_colocar + 0.1)
+	Input.action_release("usar")
+	_comprobar(bateria.carga != null and "aléjate" in _objetivo(_nivel), "la carga queda puesta")
+	await _esperar(0.6)
+	await _captura("36_carga")
+	jugador.salud.maxima = 100
+	jugador.salud.actual = 100
+	Input.action_press("avanzar")
+	await _hasta(func() -> bool:
+		_encarar_camino(jugador, Vector3(5, 0, -39.5))
+		return jugador.global_position.z > -40.5 or bateria.carga == null, 8.0)
+	Input.action_release("avanzar")
+	_apuntar(bateria.canon.global_position + Vector3.UP)
+	await _hasta(func() -> bool: return bateria.carga == null, 8.0)
+	await _captura("37_explosion")
+	_comprobar(jugador.salud.actual > 60, "da tiempo a alejarse (%d)" % jugador.salud.actual)
+	_comprobar(_nivel.objetivo_cumplido and bateria.canon.destrozado and "cañón inutilizado" in _objetivo(_nivel), "la explosión lo destroza y cumple la misión")
+	var hud := _nivel.get_node("Interfaz/HUD")
+	var autores := ["remidoes3d", "Janovich", "DU1701", "thomas", "LukasBobor"]
+	_comprobar(hud.muestra_creditos() and range(autores.size()).all(func(i: int) -> bool: return autores[i] in hud.CREDITOS[i * 2]),
+		"al terminar se cita a los autores de los modelos")
+	await _esperar(4.0)
+	await _captura("30_creditos")
+
+	# Quedarse al lado es morir, y entonces no se cumple.
+	await _cargar()
+	_quitar_soldados()
+	_nivel.ametralladora.set_physics_process(false)
+	_colocar(_nivel.jugador, Vector3(4.8, 0, -51.4))
+	Input.action_press("usar")
+	await _esperar(_nivel.bateria.segundos_colocar + 0.2)
+	Input.action_release("usar")
+	await _hasta(func() -> bool: return _nivel.bateria.canon.destrozado, 10.0)
+	_comprobar(not _nivel.jugador.salud.esta_vivo() and not _nivel.objetivo_cumplido, "quien se queda al lado muere y no cumple la misión")
 
 
 func _pulsar_reiniciar(con_mayus: bool) -> void:

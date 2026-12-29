@@ -25,10 +25,13 @@ var municion := 0
 var reserva := 0
 ## 0 en la cadera, 1 con la mira alineada.
 var apuntado := 0.0
+## Fuera de la vista mientras las manos hacen otra cosa.
+var ocupado := false
 
 var _progreso := 0.0
 var _retroceso := 0.0
 var _fase_paso := 0.0
+var _guardado := 0.0
 
 @onready var boca: Marker3D = $Boca
 @onready var _cerrojo: Node3D = $Cerrojo
@@ -46,7 +49,7 @@ func _ready() -> void:
 
 ## Gasta un cartucho si puede disparar. Sin munición, empieza a recargar.
 func disparar() -> bool:
-	if estado != Estado.LISTO:
+	if estado != Estado.LISTO or ocupado:
 		return false
 	if municion == 0:
 		recargar()
@@ -58,17 +61,23 @@ func disparar() -> bool:
 
 
 func recargar() -> bool:
-	if estado != Estado.LISTO or municion == arma.capacidad or reserva == 0:
+	if estado != Estado.LISTO or ocupado or municion == arma.capacidad or reserva == 0:
 		return false
 	_empezar(Estado.RECARGA)
 	return true
 
 
 func apartar() -> bool:
-	if estado != Estado.LISTO:
+	if estado != Estado.LISTO or ocupado:
 		return false
 	_empezar(Estado.APARTADO)
 	return true
+
+
+## Lo guarda hasta que se ponga «ocupado» a false. Devuelve si está guardado.
+func ocupar() -> bool:
+	ocupado = ocupado or estado == Estado.LISTO
+	return ocupado
 
 
 ## Desvío actual de la bala, en grados.
@@ -77,10 +86,11 @@ func dispersion() -> float:
 
 
 func actualizar(delta: float, quiere_apuntar: bool, velocidad: float) -> void:
-	var objetivo := 1.0 if quiere_apuntar and estado != Estado.RECARGA and estado != Estado.APARTADO else 0.0
+	var objetivo := 1.0 if quiere_apuntar and not ocupado and estado != Estado.RECARGA and estado != Estado.APARTADO else 0.0
 	apuntado = move_toward(apuntado, objetivo, delta / arma.segundos_apuntar)
 	_retroceso = move_toward(_retroceso, 0.0, delta * 5.0)
 	_fase_paso += velocidad * delta * 2.2
+	_guardado = move_toward(_guardado, 1.0 if ocupado else 0.0, delta * 4.0)
 
 	match estado:
 		Estado.CERROJO:
@@ -156,7 +166,7 @@ func _animar(velocidad: float) -> void:
 	pose += Vector3(0.0, 0.01, 0.07) * _retroceso
 	# Desde la cadera se adelanta para que se vea la mano en el cerrojo; apuntando apenas se mueve.
 	pose += Vector3(-0.02, 0.02, -0.08).lerp(Vector3(0.0, -0.04, -0.03), mira) * manejo + Vector3(-0.03, -0.02, 0.0) * bajado
-	pose += Vector3(0.05, -0.16, 0.08) * apartado
+	pose += Vector3(0.05, -0.16, 0.08) * apartado + Vector3(0.1, -0.6, 0.1) * smoothstep(0.0, 1.0, _guardado)
 	position = pose
 	rotation_degrees = Vector3(
 		_retroceso * 3.0 + manejo * 2.0 + bajado * 14.0 - apartado * 16.0,

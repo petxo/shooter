@@ -9,15 +9,18 @@ extends Node3D
 @export var reunion: Marker3D
 @export var ofensiva: Ofensiva
 @export var punto_control: PuntoControl
+## Se guarda al caer la trinchera enemiga.
+@export var punto_trinchera: PuntoControl
+@export var bateria: Bateria
 
 var objetivo_cumplido := false
 
 
 func _ready() -> void:
-	for enemigo in get_tree().get_nodes_in_group("enemigos"):
-		enemigo.salud.agotada.connect(_al_caer_enemigo)
+	bateria.inutilizada.connect(_al_volar_el_canon)
 	_calcular_navegacion()
 	punto_control.preparar()
+	punto_trinchera.preparar()
 
 
 func _unhandled_input(evento: InputEvent) -> void:
@@ -41,8 +44,15 @@ func ametralladora_en_pie() -> bool:
 	return is_instance_valid(ametralladora) and ametralladora.salud.esta_vivo()
 
 
-func _al_caer_enemigo() -> void:
-	objetivo_cumplido = enemigos_en_pie() == 0
+## Si la explosión también alcanza al jugador, la misión no está cumplida.
+func _al_volar_el_canon() -> void:
+	if not jugador.salud.esta_vivo():
+		return
+	objetivo_cumplido = true
+	ofensiva.decir("Compañero: ¡Ese ya no dispara más! ¡Camino libre a la granja!", 8.0)
+	# Quien quede deja de luchar: ya no se puede perder.
+	for enemigo: Node in get_tree().get_nodes_in_group("enemigos"):
+		enemigo.set_physics_process(false)
 
 
 ## Se calcula al empezar, a partir de las caras del terreno y de las cajas de los obstáculos, para

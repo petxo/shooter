@@ -5,6 +5,8 @@
 [ext_resource type="Script" path="res://scripts/hud.gd" id="hud"]
 [ext_resource type="Script" path="res://scripts/artilleria.gd" id="artilleria"]
 [ext_resource type="Script" path="res://scripts/flanqueo.gd" id="flanqueo"]
+[ext_resource type="Script" path="res://scripts/bateria.gd" id="bateria"]
+[ext_resource type="Script" path="res://scripts/canon.gd" id="canon"]
 [ext_resource type="Script" path="res://scripts/ofensiva.gd" id="ofensiva"]
 [ext_resource type="Script" path="res://scripts/reflejo.gd" id="reflejo"]
 [ext_resource type="PackedScene" path="res://escenas/humo.tscn" id="humo"]
@@ -179,9 +181,9 @@ agent_radius = 0.5
 agent_max_climb = 0.3
 agent_max_slope = 48.0
 cell_height = 0.1
-filter_baking_aabb = AABB(-13.5, -5, -37, 27, 15, 50)
+filter_baking_aabb = AABB(-13.5, -5, -60, 27, 15, 73)
 
-[node name="Nivel" type="Node3D" node_paths=PackedStringArray("jugador", "ametralladora", "escenario", "reunion", "ofensiva", "punto_control")]
+[node name="Nivel" type="Node3D" node_paths=PackedStringArray("jugador", "ametralladora", "escenario", "reunion", "ofensiva", "punto_control", "punto_trinchera", "bateria")]
 script = ExtResource("nivel")
 jugador = NodePath("Jugador")
 ametralladora = NodePath("Ametralladora")
@@ -189,6 +191,8 @@ escenario = NodePath("Escenario")
 reunion = NodePath("Reunion")
 ofensiva = NodePath("Ofensiva")
 punto_control = NodePath("PuntoControl")
+punto_trinchera = NodePath("PuntoTrinchera")
+bateria = NodePath("Bateria")
 
 [node name="Ambiente" type="WorldEnvironment" parent="."]
 environment = SubResource("ambiente")
@@ -207,7 +211,7 @@ navigation_mesh = SubResource("navegacion")
 [node name="Terreno" type="StaticBody3D" parent="Escenario"]
 script = ExtResource("terreno")
 material = SubResource("tierra")
-llanos = Array[Vector3]([Vector3(-1, 3.5, -1), Vector3(0, 3.5, -18.3)])
+llanos = Array[Vector3]([Vector3(-1, 3.5, -1), Vector3(0, 3.5, -18.3), Vector3(3, 4, -51), Vector3(-8, 2.5, -50.5)])
 
 [node name="CraterDerecho" type="Marker3D" parent="Escenario/Terreno"]
 position = Vector3(8.8, 0, -15)
@@ -239,6 +243,18 @@ script = ExtResource("crater")
 radio = 2.8
 profundidad = 0.9
 
+[node name="CraterBateriaIzquierdo" type="Marker3D" parent="Escenario/Terreno"]
+position = Vector3(-9.2, 0, -43.8)
+script = ExtResource("crater")
+radio = 2.6
+profundidad = 0.9
+
+[node name="CraterBateriaDerecho" type="Marker3D" parent="Escenario/Terreno"]
+position = Vector3(4.6, 0, -43)
+script = ExtResource("crater")
+radio = 2.3
+profundidad = 0.9
+
 [node name="Trinchera" type="Path3D" parent="Escenario/Terreno"]
 curve = SubResource("trinchera_linea")
 script = ExtResource("trinchera")
@@ -247,7 +263,7 @@ rampas = Array[Vector3]([Vector3(0.5, 3, 6)])
 [node name="TrincheraEnemiga" type="Path3D" parent="Escenario/Terreno"]
 curve = SubResource("trinchera_enemiga_linea")
 script = ExtResource("trinchera")
-rampas = Array[Vector3]([Vector3(-11.5, -3, -30), Vector3(11.5, -3, -30)])
+rampas = Array[Vector3]([Vector3(-11.5, -3, -30), Vector3(11.5, -3, -30), Vector3(-6, 3, -36.5), Vector3(5, 3, -36.5)])
 semilla = 9
 con_coberturas = true
 
@@ -547,6 +563,121 @@ script = ExtResource("alambrada")
 tamano = Vector3(2.4, 1.0, 0.8)
 semilla = 52
 
+[node name="CercaLateralI7" type="StaticBody3D" parent="Escenario"]
+position = Vector3(-14.3, 0, -46)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("alambrada")
+tamano = Vector3(9, 1.0, 0.8)
+semilla = 49
+
+[node name="CercaLateralD7" type="StaticBody3D" parent="Escenario"]
+position = Vector3(14.3, 0, -46)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("alambrada")
+tamano = Vector3(9, 1.0, 0.8)
+semilla = 50
+
+[node name="CercaLateralI8" type="StaticBody3D" parent="Escenario"]
+position = Vector3(-14.3, 0, -55.5)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("alambrada")
+tamano = Vector3(9, 1.0, 0.8)
+semilla = 51
+
+[node name="CercaLateralD8" type="StaticBody3D" parent="Escenario"]
+position = Vector3(14.3, 0, -55.5)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("alambrada")
+tamano = Vector3(9, 1.0, 0.8)
+semilla = 52
+
+[node name="CercaFondo1" type="StaticBody3D" parent="Escenario"]
+position = Vector3(-9, 0, -61)
+script = ExtResource("alambrada")
+tamano = Vector3(9, 1.0, 0.8)
+semilla = 53
+
+[node name="CercaFondo2" type="StaticBody3D" parent="Escenario"]
+position = Vector3(0, 0, -61)
+script = ExtResource("alambrada")
+tamano = Vector3(9, 1.0, 0.8)
+semilla = 54
+
+[node name="CercaFondo3" type="StaticBody3D" parent="Escenario"]
+position = Vector3(9, 0, -61)
+script = ExtResource("alambrada")
+tamano = Vector3(9, 1.0, 0.8)
+semilla = 55
+
+[node name="MuroAvance" type="StaticBody3D" parent="Escenario"]
+position = Vector3(-1.5, 0, -43.2)
+script = ExtResource("sacos")
+tamano = Vector3(2, 2.1, 0.8)
+semilla = 56
+
+[node name="LadrilloAvance" type="StaticBody3D" parent="Escenario"]
+position = Vector3(9, 0, -44)
+script = ExtResource("ladrillo")
+tamano = Vector3(2.4, 2.1, 0.5)
+semilla = 57
+
+[node name="ParapetoBateria" type="StaticBody3D" parent="Escenario"]
+position = Vector3(3, 0, -47.4)
+script = ExtResource("sacos")
+tamano = Vector3(5, 1, 0.8)
+semilla = 58
+
+[node name="ParapetoBateriaIzquierdo" type="StaticBody3D" parent="Escenario"]
+position = Vector3(-3.5, 0, -49)
+script = ExtResource("sacos")
+tamano = Vector3(2, 1, 0.8)
+semilla = 59
+
+[node name="ParapetoBateriaDerecho" type="StaticBody3D" parent="Escenario"]
+position = Vector3(9.4, 0, -48.8)
+script = ExtResource("sacos")
+tamano = Vector3(2, 1, 0.8)
+semilla = 64
+
+[node name="ParapetoBateriaFondo" type="StaticBody3D" parent="Escenario"]
+position = Vector3(-5.2, 0, -53)
+script = ExtResource("sacos")
+tamano = Vector3(2, 1, 0.8)
+semilla = 65
+
+[node name="CajasMunicion" type="StaticBody3D" parent="Escenario"]
+position = Vector3(6.8, 0, -52.5)
+rotation_degrees = Vector3(0, 8, 0)
+script = ExtResource("cajon")
+tamano = Vector3(1.5, 1.05, 0.9)
+semilla = 60
+
+[node name="CajasRepuestos" type="StaticBody3D" parent="Escenario"]
+position = Vector3(-0.6, 0, -53.4)
+rotation_degrees = Vector3(0, -6, 0)
+script = ExtResource("cajon")
+tamano = Vector3(1.3, 1.05, 0.8)
+semilla = 61
+
+[node name="Canon" type="StaticBody3D" parent="Escenario"]
+position = Vector3(3, 0, -51)
+script = ExtResource("canon")
+tamano = Vector3(1.8, 1.5, 1.3)
+semilla = 62
+con_coberturas = false
+altura_base = -0.04
+
+[node name="CanonDestrozado" type="StaticBody3D" parent="Escenario"]
+position = Vector3(-8, 0, -50.5)
+rotation_degrees = Vector3(0, 24, 0)
+script = ExtResource("canon")
+modelo = 1
+destrozado = true
+tamano = Vector3(2.3, 1.4, 1.5)
+semilla = 63
+con_coberturas = false
+altura_base = -0.06
+
 [node name="Decorado" type="Node3D" parent="Escenario"]
 script = ExtResource("decorado")
 
@@ -623,6 +754,36 @@ radio_defensa = 3.0
 punteria = 0.35
 granadas = 1
 
+[node name="BateriaIzquierda" parent="Soldados" instance=ExtResource("soldado")]
+position = Vector3(1.1, 0, -51.8)
+rotation_degrees = Vector3(0, 180, 0)
+en_espera = true
+punteria = 0.4
+
+[node name="BateriaDerecha" parent="Soldados" instance=ExtResource("soldado")]
+position = Vector3(4.9, 0, -51.2)
+rotation_degrees = Vector3(0, 180, 0)
+en_espera = true
+punteria = 0.4
+
+[node name="BateriaFondo" parent="Soldados" instance=ExtResource("soldado")]
+position = Vector3(-3.2, 0, -53)
+rotation_degrees = Vector3(0, 180, 0)
+en_espera = true
+punteria = 0.4
+
+[node name="BateriaCajas" parent="Soldados" instance=ExtResource("soldado")]
+position = Vector3(7.6, 0, -50.6)
+rotation_degrees = Vector3(0, 180, 0)
+en_espera = true
+punteria = 0.4
+
+[node name="BateriaFlanco" parent="Soldados" instance=ExtResource("soldado")]
+position = Vector3(-4.8, 0, -50.8)
+rotation_degrees = Vector3(0, 180, 0)
+en_espera = true
+punteria = 0.4
+
 [node name="PuntoControl" type="Marker3D" parent="." node_paths=PackedStringArray("jugador", "companero", "ofensiva", "exigidos")]
 position = Vector3(7, 0, -20.5)
 rotation_degrees = Vector3(0, -62, 0)
@@ -631,6 +792,18 @@ jugador = NodePath("../Jugador")
 companero = NodePath("../Companero")
 ofensiva = NodePath("../Ofensiva")
 exigidos = [NodePath("../Ametralladora"), NodePath("../Soldados/Izquierdo"), NodePath("../Soldados/Derecho")]
+
+[node name="PuntoTrinchera" type="Marker3D" parent="." node_paths=PackedStringArray("jugador", "companero", "ofensiva", "exigidos")]
+position = Vector3(-10.5, 0, -32.1)
+rotation_degrees = Vector3(0, -90, 0)
+script = ExtResource("punto_control")
+jugador = NodePath("../Jugador")
+companero = NodePath("../Companero")
+ofensiva = NodePath("../Ofensiva")
+exigidos = [NodePath("../Soldados/TrincheraIzquierda"), NodePath("../Soldados/TrincheraCentro"), NodePath("../Soldados/TrincheraDerecha"), NodePath("../Soldados/TrincheraFondo")]
+orden = 2
+mensaje = "trinchera tomada. ¡Ahora, a por el cañón!"
+sitio_companero = Vector3(1.4, 0, 0.1)
 
 [node name="Limites" type="StaticBody3D" parent="."]
 collision_layer = 16
@@ -652,7 +825,7 @@ rotation_degrees = Vector3(-90, 0, 0)
 shape = SubResource("limite")
 
 [node name="Fondo" type="CollisionShape3D" parent="Limites"]
-position = Vector3(0, 0, -37)
+position = Vector3(0, 0, -60)
 rotation_degrees = Vector3(90, 0, 0)
 shape = SubResource("limite")
 
@@ -693,6 +866,12 @@ artilleria = NodePath("../Artilleria")
 reunion = NodePath("../Reunion")
 oficial = NodePath("../Figurantes/Oficial")
 tropa = NodePath("../Figurantes")
+
+[node name="Bateria" type="Node" parent="." node_paths=PackedStringArray("nivel", "canon", "servidores")]
+script = ExtResource("bateria")
+nivel = NodePath("..")
+canon = NodePath("../Escenario/Canon")
+servidores = [NodePath("../Soldados/BateriaIzquierda"), NodePath("../Soldados/BateriaDerecha"), NodePath("../Soldados/BateriaFondo"), NodePath("../Soldados/BateriaCajas"), NodePath("../Soldados/BateriaFlanco")]
 
 [node name="Flanqueo" type="Node" parent="." node_paths=PackedStringArray("nivel")]
 script = ExtResource("flanqueo")

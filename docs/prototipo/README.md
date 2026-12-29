@@ -16,7 +16,7 @@ Tras un bombardeo al amanecer, una sección de infantería recibe la orden de ll
 | --- | --- | --- |
 | 0–3 min | Trinchera propia | Presentación de dos compañeros, objetivo y controles básicos; el bombardeo inicia el avance. |
 | 3–7 min | Tierra de nadie | Avance entre humo y cráteres. Una ametralladora fija a la escuadra; el jugador busca un flanco mientras sus compañeros la mantienen ocupada. |
-| 7–12 min | Trinchera enemiga | Combate a corta distancia con fusil de cerrojo y granadas. Un tramo ofrece dos entradas para dar una pequeña elección táctica. |
+| 7–12 min | Trinchera enemiga | Combate a corta distancia con fusil de cerrojo y granadas. Un tramo ofrece dos entradas para dar una pequeña elección táctica. Detrás, una batería: hay que volar el cañón para abrir el camino a la granja. |
 | 12–16 min | Camino a la granja | Un tanque aliado apoya el avance y queda inmovilizado. La sección termina el asalto a pie. |
 | 16–20 min | Granja de Saint-Martin | Se encuentra a los supervivientes, se transmiten sus coordenadas y se resiste un contraataque breve hasta la llegada del relevo. |
 

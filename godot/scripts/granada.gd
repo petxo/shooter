@@ -14,6 +14,9 @@ const ALTURA_METRALLA := 0.3
 @export var radio := 6.0
 ## Lo que tardan los soldados en darse cuenta. Con la mecha, decide si les da tiempo a escapar.
 @export var segundos_aviso := 1.6
+@export var escala_explosion := 0.4
+## Lo que dice la interfaz cuando está cerca.
+@export var aviso := "¡GRANADA!"
 
 ## La ha lanzado un enemigo: se avisa al jugador desde que sale de la mano.
 var enemiga := false
@@ -111,7 +114,7 @@ func _estallar() -> void:
 				hiere = hiere or bando == "enemigos"
 				quien.salud.recibir_dano(ceili(dano * fuerza))
 	var mundo := get_parent()
-	Efectos.explosion(mundo, global_position, 0.4)
+	Efectos.explosion(mundo, global_position, escala_explosion)
 	var terreno := get_tree().get_first_node_in_group(Terreno.GRUPO) as Terreno
 	if terreno != null and terreno.nivel_agua(Terreno.suelo(self, global_position)) > -INF:
 		Reflejo.salpicar(mundo, global_position, 2.0)

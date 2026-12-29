@@ -1,0 +1,67 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/granada.gd" id="granada"]
+[ext_resource type="ArrayMesh" path="res://modelos/granadas/palo.obj" id="malla"]
+[ext_resource type="Material" path="res://modelos/granadas/palo.tres" id="material"]
+
+[sub_resource type="CylinderMesh" id="correa"]
+top_radius = 0.112
+bottom_radius = 0.112
+height = 0.03
+
+[sub_resource type="StandardMaterial3D" id="cuero"]
+albedo_color = Color(0.16, 0.1, 0.06, 1)
+
+[node name="Carga" type="RigidBody3D"]
+collision_layer = 0
+collision_mask = 0
+freeze = true
+script = ExtResource("granada")
+segundos_mecha = 8.0
+dano = 300
+radio_letal = 4.0
+radio = 9.0
+escala_explosion = 1.1
+aviso = "¡LA CARGA!"
+
+[node name="Haz" type="Node3D" parent="."]
+rotation_degrees = Vector3(0, 0, 90)
+
+[node name="Granada0" type="MeshInstance3D" parent="Haz"]
+mesh = ExtResource("malla")
+material_override = ExtResource("material")
+
+[node name="Granada1" type="MeshInstance3D" parent="Haz"]
+position = Vector3(0.0730, 0, 0.0000)
+mesh = ExtResource("malla")
+material_override = ExtResource("material")
+
+[node name="Granada2" type="MeshInstance3D" parent="Haz"]
+position = Vector3(0.0365, 0, 0.0632)
+mesh = ExtResource("malla")
+material_override = ExtResource("material")
+
+[node name="Granada3" type="MeshInstance3D" parent="Haz"]
+position = Vector3(-0.0365, 0, 0.0632)
+mesh = ExtResource("malla")
+material_override = ExtResource("material")
+
+[node name="Granada4" type="MeshInstance3D" parent="Haz"]
+position = Vector3(-0.0730, 0, 0.0000)
+mesh = ExtResource("malla")
+material_override = ExtResource("material")
+
+[node name="Granada5" type="MeshInstance3D" parent="Haz"]
+position = Vector3(-0.0365, 0, -0.0632)
+mesh = ExtResource("malla")
+material_override = ExtResource("material")
+
+[node name="Granada6" type="MeshInstance3D" parent="Haz"]
+position = Vector3(0.0365, 0, -0.0632)
+mesh = ExtResource("malla")
+material_override = ExtResource("material")
+
+[node name="Correa" type="MeshInstance3D" parent="Haz"]
+position = Vector3(0, 0.1, 0)
+mesh = SubResource("correa")
+material_override = SubResource("cuero")

@@ -10,6 +10,8 @@ const DESNIVEL_MAXIMO := 0.4
 
 ## Distancia máxima a su puesto inicial a la que acepta moverse.
 @export var radio_defensa := 9.0
+## Está a otra cosa: no combate hasta que lo atacan o alguien lo pone a false (véase Bateria).
+@export var en_espera := false
 
 @export_group("Granadas")
 @export var granadas := 0
@@ -35,6 +37,16 @@ var _flanqueado: Node3D
 
 @onready var _espera_granada := segundos_antes_de_lanzar
 @onready var _puesto := global_position
+
+
+func _ready() -> void:
+	super()
+	salud.herido.connect(func() -> void: en_espera = false)
+
+
+func llamar_atencion(quien: Node3D) -> void:
+	en_espera = false
+	super(quien)
 
 
 func _physics_process(delta: float) -> void:
@@ -142,6 +154,8 @@ func _sirve(punto: PuntoCobertura) -> bool:
 
 
 func _elegir_rival() -> Node3D:
+	if en_espera:
+		return null
 	return _flanqueado if _esta_en_pie(_flanqueado) else super()
 
 
