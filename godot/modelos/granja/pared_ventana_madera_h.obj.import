@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://css6p2ewr38kf"
+path="res://.godot/imported/pared_ventana_madera_h.obj-dfdfa49c10b741e5f9395165106ab453.mesh"
+
+[deps]
+
+files=["res://.godot/imported/pared_ventana_madera_h.obj-dfdfa49c10b741e5f9395165106ab453.mesh"]
+
+source_file="res://modelos/granja/pared_ventana_madera_h.obj"
+dest_files=["res://.godot/imported/pared_ventana_madera_h.obj-dfdfa49c10b741e5f9395165106ab453.mesh", "res://.godot/imported/pared_ventana_madera_h.obj-dfdfa49c10b741e5f9395165106ab453.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false
