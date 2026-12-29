@@ -26,7 +26,7 @@ EJE = (0.2475, 0.08)
 CERROJO = [(-1.841, -0.266), (-1.804, 0.25), (-0.958, 0.248), (-1.443, 0.247)]
 
 
-def leer(carpeta):
+def leer(carpeta, malla=0):
     j = json.loads((carpeta / "scene.gltf").read_text(encoding="utf-8"))
     b = (carpeta / "scene.bin").read_bytes()
 
@@ -37,7 +37,7 @@ def leer(carpeta):
         letra = {5126: "f", 5125: "I"}[a["componentType"]]
         inicio = v.get("byteOffset", 0) + a.get("byteOffset", 0)
         return [struct.unpack_from(f"<{m}{letra}", b, inicio + i * v.get("byteStride", m * 4)) for i in range(a["count"])]
-    p = j["meshes"][0]["primitives"][0]
+    p = j["meshes"][malla]["primitives"][0]
     t = p["attributes"]
     return lista(t["POSITION"]), lista(t["NORMAL"]), lista(t["TEXCOORD_0"]), [i[0] for i in lista(p["indices"])]
 
@@ -74,25 +74,25 @@ def colocar(p):
     return (p[2] - MIRA[2]) * ESCALA, y, z + lejos
 
 
-def guardar(nombre, ternas, puntos, normales, uvs, centro):
+def escribir(ruta, titulo, ternas, puntos, normales, uvs):
+    """Guarda los triángulos en OBJ, solo con los vértices que usan. Cada punto puede llevar detrás su color."""
     orden = {}
     for t in ternas:
         for i in t:
             orden.setdefault(i, len(orden) + 1)
-    lineas = ["# Berthier de remidoes3d, CC BY 4.0. Ver LICENCIA.md", f"o {nombre}"]
-    for i in orden:
-        p = colocar(puntos[i])
-        lineas.append("v %.5f %.5f %.5f" % tuple(a - b for a, b in zip(p, centro)))
-    for i in orden:
-        lineas.append("vt %.5f %.5f" % (uvs[i][0], 1.0 - uvs[i][1]))
-    for i in orden:
-        n = normales[i]
-        y, z = girar(n[1], -n[0])
-        lineas.append("vn %.4f %.4f %.4f" % (n[2], y, z))
-    for t in ternas:
-        lineas.append("f " + " ".join(f"{orden[i]}/{orden[i]}/{orden[i]}" for i in t))
-    (SALIDA / f"{nombre}.obj").write_text("\n".join(lineas) + "\n", encoding="utf-8", newline="\n")
-    print(nombre, len(ternas), "triángulos")
+    lineas = [f"# {titulo}, CC BY 4.0. Ver LICENCIA.md", f"o {ruta.stem}"]
+    lineas += ["v " + " ".join("%.5f" % c for c in puntos[i]) for i in orden]
+    lineas += ["vt %.5f %.5f" % (uvs[i][0], 1.0 - uvs[i][1]) for i in orden]
+    lineas += ["vn %.4f %.4f %.4f" % tuple(normales[i]) for i in orden]
+    lineas += ["f " + " ".join(f"{orden[i]}/{orden[i]}/{orden[i]}" for i in t) for t in ternas]
+    ruta.write_text("\n".join(lineas) + "\n", encoding="utf-8", newline="\n")
+    print(ruta.name, len(ternas), "triángulos")
+
+
+def guardar(nombre, ternas, puntos, normales, uvs, centro):
+    colocados = [tuple(a - b for a, b in zip(colocar(p), centro)) for p in puntos]
+    girados = [(n[2], *girar(n[1], -n[0])) for n in normales]
+    escribir(SALIDA / f"{nombre}.obj", "Berthier de remidoes3d", ternas, colocados, girados, uvs)
 
 
 def relieve(color):

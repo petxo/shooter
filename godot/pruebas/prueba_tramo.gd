@@ -295,6 +295,9 @@ func _probar_fusil() -> void:
 
 func _probar_ambiente() -> void:
 	await _cargar()
+	var figuras := _nivel.find_children("Figura", "Figura", true, false)
+	_comprobar(figuras.all(func(f: Figura) -> bool:
+		return (f.casco == PiezasSoldado.Casco.ADRIAN) == (f.fusil == PiezasSoldado.Modelo.BERTHIER)), "los franceses llevan el Berthier y los enemigos el Gewehr")
 	_quitar_soldados()
 	var jugador := _nivel.jugador
 	var artilleria: Artilleria = _nivel.get_node("Artilleria")
@@ -471,7 +474,8 @@ func _probar_asalto() -> void:
 		soldado.salud.recibir_dano(100)
 	_comprobar(_nivel.objetivo_cumplido and "trinchera tomada" in _objetivo(_nivel), "al caer todos, la trinchera está tomada")
 	var hud := _nivel.get_node("Interfaz/HUD")
-	_comprobar(hud.muestra_creditos() and "remidoes3d" in hud.CREDITOS[0], "al terminar se cita al autor del fusil")
+	_comprobar(hud.muestra_creditos() and "remidoes3d" in hud.CREDITOS[0] and "Janovich" in hud.CREDITOS[2] and "DU1701" in hud.CREDITOS[4],
+		"al terminar se cita a los autores de las armas")
 	await _captura("30_creditos")
 
 	for lado: float in [-1.0, 1.0]:

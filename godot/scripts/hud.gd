@@ -5,10 +5,14 @@ const DURACION_DANO := 0.15
 const DURACION_IMPACTO := 0.3
 const CONTROLES := "WASD mover | Clic izq. disparar, der. apuntar | R recargar | G granada | Ctrl agacharse | Espacio saltar | Intro reintentar (Mayús: de cero) | Esc soltar ratón"
 
-## La licencia del modelo (modelos/berthier/LICENCIA.md) obliga a citarlo dentro del juego.
+## Las licencias de los modelos (modelos/*/LICENCIA.md) obligan a citarlos dentro del juego.
 const CREDITOS := [
 	"Fusil: \"FREE French Berthier Rifle WW1-WW2 Weapon\", de remidoes3d (sketchfab.com/remidoes3d), modificado. Licencia CC BY 4.0",
 	"sketchfab.com/3d-models/free-french-berthier-rifle-ww1-ww2-weapon-0c9c743d81f647b6999571aec2e4c3d3 | creativecommons.org/licenses/by/4.0",
+	"Fusil enemigo: \"Gewehr 98 (ww1)\", de Janovich (sketchfab.com/janovich3D), modificado. Licencia CC BY 4.0",
+	"sketchfab.com/3d-models/gewehr-98-ww1-387295724d4d40c3867098e096a63318 | creativecommons.org/licenses/by/4.0",
+	"Ametralladora: \"low-poly MG-08\", de D_U (sketchfab.com/DU1701), modificada. Licencia CC BY 4.0",
+	"sketchfab.com/3d-models/low-poly-mg-08-9663a9148db14ed29155b69aaa16db10 | creativecommons.org/licenses/by/4.0",
 ]
 
 @export var nivel: Nivel

@@ -9,6 +9,13 @@ extends Node3D
 
 enum Arma3D { FUSIL, AMETRALLADORA, NINGUNA }
 
+## De cada fusil, en sus coordenadas: la boca, dónde lo sujeta la mano izquierda y cuánto se aparta la
+## derecha de la empuñadura para llegar al cerrojo.
+const FUSILES := {
+	PiezasSoldado.Modelo.GEWEHR: { boca = Vector3(0.0, 0.046, -0.98), cana = Vector3(0.0, -0.012, -0.3), cerrojo = Vector3(0.09, 0.1, -0.07) },
+	PiezasSoldado.Modelo.BERTHIER: { boca = Vector3(0.0, 0.026, -0.7), cana = Vector3(0.0, -0.008, -0.3), cerrojo = Vector3(0.09, 0.09, -0.1) },
+}
+
 const TOBILLO := 0.08
 const SEGUNDOS_CERROJO := 0.7
 const SEGUNDOS_SILBATO := 2.2
@@ -31,6 +38,7 @@ const DESVIO_MAXIMO := 0.3
 @export var tela := Color(0.4, 0.43, 0.36)
 @export var casco := PiezasSoldado.Casco.ACERO
 @export var lleva := Arma3D.FUSIL
+@export var fusil := PiezasSoldado.Modelo.GEWEHR
 ## Desactivar si está subido a algo: los pies quedan a la altura del nodo.
 @export var pisa_terreno := true
 
@@ -89,7 +97,7 @@ func _ready() -> void:
 	for nombre: String in ["muslo", "pierna", "bota", "brazo", "antebrazo"]:
 		for lado: String in ["i", "d"]:
 			_piezas[nombre + lado] = _agregar(mallas[nombre])
-	_arma = _agregar(PiezasSoldado.ametralladora() if lleva == Arma3D.AMETRALLADORA else PiezasSoldado.fusil())
+	_arma = _agregar(PiezasSoldado.ametralladora() if lleva == Arma3D.AMETRALLADORA else PiezasSoldado.fusil(fusil))
 	_arma.visible = lleva != Arma3D.NINGUNA
 	_posar()
 	set_process(not Engine.is_editor_hint())
@@ -180,7 +188,8 @@ func yacer() -> void:
 
 ## Punta del cañón, para que el fogonazo salga del arma que se ve.
 func boca() -> Vector3:
-	return _arma.global_transform * Vector3(0.0, 0.02, -0.75 if lleva == Arma3D.FUSIL else -1.1)
+	var punta: Vector3 = FUSILES[fusil].boca if lleva == Arma3D.FUSIL else Vector3(0.0, 0.018, -1.19)
+	return _arma.global_transform * punta
 
 
 func _agregar(malla: Mesh) -> MeshInstance3D:
@@ -456,13 +465,13 @@ func _colocar_arma(cadera: Vector3, tronco: Basis, caido: float) -> Transform3D:
 ## Dónde coge el arma cada mano, en coordenadas del arma.
 func _agarre(lado: float) -> Vector3:
 	if lleva == Arma3D.AMETRALLADORA:
-		return Vector3(lado * 0.07, 0.0, 0.02)
+		return Vector3(lado * 0.055, 0.0, 0.02)
 	if lado < 0.0:
-		return Vector3(0.0, -0.035, -0.3)
+		return FUSILES[fusil].cana
 	# Tras disparar, la mano derecha va al cerrojo, tira y vuelve.
 	var t := clampf(1.0 - _cerrojo / SEGUNDOS_CERROJO, 0.0, 1.0) if _cerrojo > 0.0 else 1.0
 	var ida := sin(t * PI)
-	return Vector3(0.0, -0.04, 0.04) + Vector3(0.09, 0.09, 0.06 * sin(t * TAU)) * ida
+	return Vector3(0.0, -0.04, 0.04) + (FUSILES[fusil].cerrojo + Vector3(0.0, 0.0, -0.06 * sin(t * TAU))) * ida
 
 
 ## Rodilla o codo: el vértice del triángulo que forman dos huesos, doblado hacia «hacia».

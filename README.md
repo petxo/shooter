@@ -33,7 +33,7 @@ Primer tramo jugable: trinchera de salida con bombardeo y orden de ataque, terre
 
 ## Créditos
 
-Fusil: «[FREE French Berthier Rifle WW1-WW2 Weapon](https://sketchfab.com/3d-models/free-french-berthier-rifle-ww1-ww2-weapon-0c9c743d81f647b6999571aec2e4c3d3)», de [remidoes3d](https://sketchfab.com/remidoes3d), modificado, con licencia [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/). Las texturas (Poly Haven) y los movimientos (Quaternius) son CC0.
+Fusil: «[FREE French Berthier Rifle WW1-WW2 Weapon](https://sketchfab.com/3d-models/free-french-berthier-rifle-ww1-ww2-weapon-0c9c743d81f647b6999571aec2e4c3d3)», de [remidoes3d](https://sketchfab.com/remidoes3d), modificado, con licencia [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/). Fusil enemigo: «[Gewehr 98 (ww1)](https://sketchfab.com/3d-models/gewehr-98-ww1-387295724d4d40c3867098e096a63318)», de [Janovich](https://sketchfab.com/janovich3D), modificado, con la misma licencia. Ametralladora: «[low-poly MG-08](https://sketchfab.com/3d-models/low-poly-mg-08-9663a9148db14ed29155b69aaa16db10)», de [D_U](https://sketchfab.com/DU1701), modificada, con la misma licencia. Las texturas (Poly Haven) y los movimientos (Quaternius) son CC0.
 
 ## Siguiente hito
 
