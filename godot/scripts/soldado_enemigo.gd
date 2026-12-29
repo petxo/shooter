@@ -2,7 +2,8 @@ class_name SoldadoEnemigo
 extends Soldado
 ## Defiende los alrededores del sitio donde se coloca en el nivel. Si lo flanquean, cambia de
 ## cobertura; si no le queda ninguna, planta cara al descubierto. Quien defiende una trinchera no
-## sale de ella, ni entra quien está fuera.
+## sale de ella, ni entra quien está fuera, salvo que Flanqueo lo mande a rodear al jugador: entonces
+## pasa a defender el sitio al que llega.
 
 const GRANADA := preload("res://escenas/granada_palo.tscn")
 const DESNIVEL_MAXIMO := 0.4
@@ -24,9 +25,13 @@ const DESNIVEL_MAXIMO := 0.4
 const MECHA := 4.5
 const DANO := 90
 const ALTURA_MANO := 1.85
+## No flanquea desde más cerca que esto, ni pasa tan cerca por el camino.
+const FLANQUEO_MINIMO := 5.0
 
 var _lanzando := 0.0
 var _impulso := Vector3.ZERO
+## Mientras flanquea, el jugador: no se distrae con otros.
+var _flanqueado: Node3D
 
 @onready var _espera_granada := segundos_antes_de_lanzar
 @onready var _puesto := global_position
@@ -95,6 +100,49 @@ func _soltar_granada() -> void:
 	granada.global_position = global_position + Vector3.UP * ALTURA_MANO
 	granada.linear_velocity = _impulso
 	granada.angular_velocity = global_basis.x * -9.0
+
+
+func puede_flanquear() -> bool:
+	return salud.esta_vivo() and estado == Estado.CUBIERTO and _lanzando <= 0.0
+
+
+## Un sitio desde el que se ve a «quien» al asomarse. Puede que no proteja de él.
+func sirve_para_flanquear(punto: PuntoCobertura, quien: Node3D) -> bool:
+	var blanco: Vector3 = quien.punto_apuntado()
+	return punto != _cobertura and punto.libre_para(self) \
+		and punto.global_position.distance_to(quien.global_position) > FLANQUEO_MINIMO \
+		and punto.asomo_hacia(blanco, arma.alcance).is_finite() \
+		and not Granada.amenaza(self, punto.global_position)
+
+
+func flanquear(punto: PuntoCobertura, quien: Node3D) -> void:
+	_flanqueado = quien
+	_rival = quien
+	_puesto = punto.global_position
+	_ocupar(punto)
+
+
+func destino_flanqueo() -> Vector3:
+	return _puesto
+
+
+## Está en su sitio, pero lleva un rato sin poder asomarse a ver a nadie.
+func ha_perdido_de_vista() -> bool:
+	return estado == Estado.CUBIERTO and _sin_vista > 2.0
+
+
+func dejar_flanqueo() -> void:
+	_flanqueado = null
+
+
+## Al sitio desde el que flanquea se arriesga a ir aunque no lo proteja del todo.
+func _sirve(punto: PuntoCobertura) -> bool:
+	return super(punto) or (_esta_en_pie(_flanqueado) and punto == _cobertura and punto.libre_para(self)
+		and not Granada.amenaza(self, punto.global_position))
+
+
+func _elegir_rival() -> Node3D:
+	return _flanqueado if _esta_en_pie(_flanqueado) else super()
 
 
 func _punto_permitido(punto: PuntoCobertura) -> bool:

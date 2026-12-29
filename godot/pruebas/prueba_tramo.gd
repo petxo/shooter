@@ -25,7 +25,7 @@ func _ejecutar() -> void:
 		"basico": _probar_basico, "companero": _probar_companero, "soldados": _probar_soldados,
 		"fusil": _probar_fusil, "ambiente": _probar_ambiente, "terreno": _probar_terreno,
 		"trinchera": _probar_trinchera, "asalto": _probar_asalto,
-		"granadas": _probar_granadas, "defensa": _probar_defensa, "control": _probar_control,
+		"granadas": _probar_granadas, "defensa": _probar_defensa, "flanqueo": _probar_flanqueo, "control": _probar_control,
 	}
 	# El ratón solo se puede capturar con ventana.
 	if _capturar:
@@ -447,6 +447,8 @@ func _probar_asalto() -> void:
 		else:
 			soldado.queue_free()
 	_nivel.ametralladora.salud.recibir_dano(100)
+	# Aquí se mira la defensa de la trinchera; las salidas se prueban aparte.
+	_nivel.get_node("Flanqueo").set_physics_process(false)
 	_colocar(jugador, Vector3(2.5, 0, -20))
 	await _esperar(0.1)
 	_comprobar("toma la trinchera" in _objetivo(_nivel), "sin ametralladora, el objetivo es la trinchera")
@@ -621,6 +623,63 @@ func _soltar(punto: Vector3) -> Granada:
 
 func _detonar(punto: Vector3) -> void:
 	_soltar(Terreno.suelo(_nivel, punto) + Vector3.UP * 0.1)._edad = 10.0
+
+
+## Quien acampa en un sitio acaba rodeado.
+func _probar_flanqueo() -> void:
+	# Tras los sacos no llega ninguna bala de frente.
+	var flanqueo := await _acampar(Vector3(4.5, 0, -10.3), false)
+	var jugador := _nivel.jugador
+	await _esperar(flanqueo.segundos_quieto - 2.0)
+	_comprobar(flanqueo.enviado == null, "no flanquean enseguida")
+	jugador.global_position.x += 1.5
+	await _hasta(func() -> bool: return flanqueo.enviado != null, 4.0)
+	var enviado := flanqueo.enviado
+	_comprobar(enviado != null and "nos rodean" in _nivel.ofensiva.subtitulo, "asomarse no los detiene, y se avisa al jugador")
+	if enviado == null:
+		return
+	_colocar(jugador, Vector3(4.5, 0, -10.3))
+	var dispara := await _hasta(func() -> bool: return enviado._apuntando and enviado.ve_a(jugador), 25.0)
+	_comprobar(dispara, "llega a un sitio desde el que lo ve")
+	jugador.rotation.y = PI / 2
+	await _captura("31_flanqueo")
+	_comprobar(await _hasta(func() -> bool: return jugador.salud.actual < jugador.salud.maxima, 40.0), "y lo hiere")
+	enviado.salud.recibir_dano(100)
+	await _esperar(flanqueo.segundos_entre_flanqueos - 1.0)
+	_comprobar(flanqueo.enviado == null, "al caer, hay una pausa")
+
+	# Moverse lo evita.
+	flanqueo = await _acampar(Vector3(4.5, 0, -10.3), false)
+	for i in 4:
+		await _esperar(flanqueo.segundos_quieto * 0.5)
+		_colocar(_nivel.jugador, Vector3(4.5 if i % 2 else -4.5, 0, -10.3))
+	_comprobar(flanqueo.enviado == null, "a quien se mueve no lo flanquean")
+
+	# También salen de la trinchera, pero solo uno.
+	flanqueo = await _acampar(Vector3(7, 0, -20.5), true)
+	var sale := await _hasta(func() -> bool:
+		return flanqueo.enviado != null and flanqueo.enviado.estado == Soldado.Estado.ASOMADO, 40.0)
+	_comprobar(sale and flanqueo.enviado.global_position.z > -28.0, "un defensor sale de la trinchera para rodearlo")
+	var fuera := _nivel.get_node("Soldados").get_children().filter(func(s: Node3D) -> bool: return s is Soldado and s.global_position.z > -28.0)
+	_comprobar(fuera.size() == 1, "los demás la siguen defendiendo")
+
+	# En la propia trinchera, antes de salir, se puede esperar.
+	flanqueo = await _acampar(Vector3(0.5, 0, 7.4), false)
+	await _esperar(flanqueo.segundos_quieto + 2.0)
+	_comprobar(flanqueo.enviado == null, "en la trinchera propia no lo buscan")
+
+
+func _acampar(sitio: Vector3, primera_linea_tomada: bool) -> Flanqueo:
+	await _cargar()
+	_nivel.get_node("Companero").queue_free()
+	_nivel.jugador.salud.maxima = 100000
+	_nivel.jugador.salud.actual = 100000
+	if primera_linea_tomada:
+		_nivel.ametralladora.salud.recibir_dano(100)
+		for nombre: String in ["Izquierdo", "Derecho"]:
+			_nivel.get_node("Soldados/" + nombre).queue_free()
+	_colocar(_nivel.jugador, sitio)
+	return _nivel.get_node("Flanqueo")
 
 
 func _probar_control() -> void:

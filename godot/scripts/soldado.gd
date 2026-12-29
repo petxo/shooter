@@ -326,9 +326,11 @@ func _mover(delta: float) -> void:
 		var hacia := _agente.get_next_path_position() - global_position
 		hacia.y = 0.0
 		deseada = hacia.normalized() * velocidad
-	elif estado == Estado.ASOMADO:
-		# La navegación acaba a medio metro de las paredes; al banco de tiro se sube a pasos cortos.
-		var falta := Vector3(_asomo.x - global_position.x, 0.0, _asomo.z - global_position.z)
+	elif estado == Estado.ASOMADO or estado == Estado.IR_A_COBERTURA:
+		# La navegación acaba a medio metro de las paredes, y a veces algo antes de su destino: lo que
+		# falta, como subir al banco de tiro, se hace a pasos cortos.
+		var destino := _asomo if estado == Estado.ASOMADO else _cobertura.global_position
+		var falta := Vector3(destino.x - global_position.x, 0.0, destino.z - global_position.z)
 		if falta.length() > 0.08 and falta.length() < 1.0:
 			deseada = falta.limit_length(0.4) / 0.4 * velocidad * 0.5
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z).move_toward(deseada, aceleracion * delta)

@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/nivel.gd" id="nivel"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="hud"]
 [ext_resource type="Script" path="res://scripts/artilleria.gd" id="artilleria"]
+[ext_resource type="Script" path="res://scripts/flanqueo.gd" id="flanqueo"]
 [ext_resource type="Script" path="res://scripts/ofensiva.gd" id="ofensiva"]
 [ext_resource type="Script" path="res://scripts/reflejo.gd" id="reflejo"]
 [ext_resource type="PackedScene" path="res://escenas/humo.tscn" id="humo"]
@@ -692,6 +693,10 @@ artilleria = NodePath("../Artilleria")
 reunion = NodePath("../Reunion")
 oficial = NodePath("../Figurantes/Oficial")
 tropa = NodePath("../Figurantes")
+
+[node name="Flanqueo" type="Node" parent="." node_paths=PackedStringArray("nivel")]
+script = ExtResource("flanqueo")
+nivel = NodePath("..")
 
 [node name="Reflejo" type="SubViewport" parent="." node_paths=PackedStringArray("jugador", "terreno", "ambiente", "en_trinchera")]
 script = ExtResource("reflejo")
