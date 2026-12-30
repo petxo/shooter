@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Arma" format=3]
+
+[ext_resource type="Script" path="res://scripts/arma.gd" id="arma"]
+
+[resource]
+script = ExtResource("arma")
+nombre = "Hotchkiss"
+dano = 34
+segundos_entre_disparos = 0.125
+alcance = 70.0
+retroceso_vertical = 0.35
+retroceso_lateral = 0.3
+dispersion_cadera = 1.0
+dispersion_apuntado = 0.35
+campo_vision_apuntado = 44.0
+capacidad = 24
+reserva = 72
+segundos_recarga = 2.6

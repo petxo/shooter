@@ -1,7 +1,7 @@
 extends SceneTree
 ## Muestrario de las piezas modeladas en Blender, sin enemigos y con los controles normales:
 ##   .\jugar.cmd --script res://pruebas/ver_piezas.gd
-## Delante, las seis sueltas; detrás, unidas entre sí para ver cómo casan. Con «-- --foto=CARPETA»
+## Delante, las seis sueltas y la Hotchkiss, a la derecha; detrás, unidas entre sí para ver cómo casan. Con «-- --foto=CARPETA»
 ## guarda imágenes y termina.
 
 const SUELTAS := ["esquina", "pared_lisa", "pared_ventana", "pared_puerta", "tejado", "vigas"]
@@ -30,6 +30,10 @@ func _initialize() -> void:
 		_poner(nivel, SUELTAS[i], Vector3(-11.0 + i * 4.6 - (1.0 if i == 0 else 0.0), 0.0, -5.0), 0.0)
 	for union: Array in UNIDAS:
 		_poner(nivel, union[0], Vector3(2.0, 0.0, -15.0) + union[1], union[2])
+	var hotchkiss: Node3D = preload("res://escenas/hotchkiss.tscn").instantiate()
+	nivel.escenario.add_child(hotchkiss)
+	hotchkiss.global_position = Terreno.suelo(nivel, Vector3(2.6, 0.0, -0.6))
+	hotchkiss.rotation_degrees.y = 35.0
 	var jugador := nivel.jugador
 	jugador.global_position = Terreno.suelo(nivel, Vector3(0.5, 0.0, 1.5)) + Vector3.UP * 0.05
 	jugador.rotation = Vector3.ZERO
@@ -61,6 +65,9 @@ func _fotografiar(nivel: Nivel, carpeta: String) -> void:
 	vistas.append([Vector3(-1.0, 2.2, -7.4), Vector3(0.5, 1.9, -15.0)])
 	vistas.append([Vector3(-9.5, 2.0, -11.5), Vector3(-2.5, 2.0, -16.0)])
 	vistas.append([Vector3(3.5, 1.6, -19.5), Vector3(-1.0, 2.0, -15.0)])
+	var arma: Vector3 = nivel.escenario.get_node("Hotchkiss").global_position + Vector3.UP * 0.65
+	for desde: Vector3 in [Vector3(1.0, 0.35, 0.35), Vector3(-0.55, 0.45, 0.75), Vector3(-0.75, 0.3, -0.6)]:
+		vistas.append([arma + desde, arma])
 	for i in vistas.size():
 		camara.global_position = vistas[i][0]
 		camara.look_at(vistas[i][1])

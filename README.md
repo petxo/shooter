@@ -19,7 +19,7 @@ Primer tramo jugable: trinchera de salida con bombardeo y orden de ataque, terre
 | Apuntar | Clic derecho (mantener) |
 | Recargar | R |
 | Saltar | Espacio |
-| Agacharse | Ctrl izquierdo (mantener) |
+| Agacharse, tumbarse y levantarse | Ctrl izquierdo (una pulsación cada vez); Espacio también levanta |
 | Reintentar (desde el punto de control, si lo hay) | Intro |
 | Empezar de cero | Mayús + Intro |
 | Soltar el ratón | Esc (un clic lo recupera) |

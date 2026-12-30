@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://modelos/hotchkiss/tripode.obj" id="tripode"]
+[ext_resource type="ArrayMesh" path="res://modelos/hotchkiss/horquilla.obj" id="horquilla"]
+[ext_resource type="ArrayMesh" path="res://modelos/hotchkiss/arma.obj" id="arma"]
+[ext_resource type="Material" path="res://modelos/hotchkiss/hotchkiss.tres" id="material"]
+[ext_resource type="ArrayMesh" path="res://modelos/hotchkiss/peine.obj" id="peine"]
+[ext_resource type="Script" path="res://scripts/hotchkiss.gd" id="script"]
+[ext_resource type="Resource" path="res://datos/hotchkiss.tres" id="datos"]
+
+[node name="Hotchkiss" type="Node3D"]
+script = ExtResource("script")
+arma = ExtResource("datos")
+segundos = 0.4
+
+[node name="Tripode" type="MeshInstance3D" parent="."]
+mesh = ExtResource("tripode")
+surface_material_override/0 = ExtResource("material")
+
+[node name="Horquilla" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.85, 0)
+mesh = ExtResource("horquilla")
+surface_material_override/0 = ExtResource("material")
+
+[node name="Arma" type="MeshInstance3D" parent="Horquilla"]
+mesh = ExtResource("arma")
+surface_material_override/0 = ExtResource("material")
+
+[node name="Peine" type="MeshInstance3D" parent="Horquilla/Arma"]
+position = Vector3(0, -0.003, 0.088)
+mesh = ExtResource("peine")
+surface_material_override/0 = ExtResource("material")
+
+[node name="Boca" type="Marker3D" parent="Horquilla/Arma"]
+position = Vector3(0, 0.013, -0.805)

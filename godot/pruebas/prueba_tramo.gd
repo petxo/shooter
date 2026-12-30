@@ -27,6 +27,7 @@ func _ejecutar() -> void:
 		"trinchera": _probar_trinchera, "asalto": _probar_asalto,
 		"granadas": _probar_granadas, "defensa": _probar_defensa, "flanqueo": _probar_flanqueo, "control": _probar_control,
 		"bateria": _probar_bateria, "piezas": _probar_piezas, "granja": _probar_granja,
+		"contraataque": _probar_contraataque, "botiquines": _probar_botiquines, "hotchkiss": _probar_hotchkiss,
 	}
 	# El ratón solo se puede capturar con ventana.
 	if _capturar:
@@ -985,10 +986,213 @@ func _probar_granja() -> void:
 	await _esperar(1.7)
 	await _captura("42_casa")
 	Input.action_press("avanzar")
-	var dentro := await _hasta(func() -> bool: return _nivel.objetivo_cumplido, 4.0)
+	var dentro := await _hasta(func() -> bool: return granja.supervivientes_encontrados, 4.0)
 	Input.action_release("avanzar")
 	await _captura("43_supervivientes")
-	_comprobar(dentro and jugador.global_position.x < -4.0 and "nuestra" in _objetivo(_nivel), "al encontrar a los supervivientes se cumple la misión")
+	_comprobar(dentro and jugador.global_position.x < -4.0 and "teléfono" in _objetivo(_nivel) and not _nivel.objetivo_cumplido, "los supervivientes piden que se use el teléfono")
+
+
+func _probar_botiquines() -> void:
+	await _cargar()
+	_quitar_soldados()
+	_nivel.get_node("Companero").queue_free()
+	_nivel.ametralladora.set_physics_process(false)
+	var jugador := _nivel.jugador
+	await _esperar(0.3)
+	# El de al lado de la munición, que ya está llena.
+	var botiquin: Botiquin = _nivel.get_node("Escenario/Granja/BotiquinBateria")
+	_colocar(jugador, botiquin.global_position + Vector3(0, 0, 1.2))
+	await _esperar(0.1)
+	_comprobar(_nivel.get_node("Interfaz/HUD").accion_cercana().is_empty(), "con la salud completa no se ofrece el botiquín")
+	jugador.salud.recibir_dano(80)
+	Input.action_press("usar")
+	await _esperar(botiquin.segundos * 0.5)
+	_comprobar("curarte" in str(_nivel.get_node("Interfaz/HUD").accion_cercana()), "herido, sí")
+	await _esperar(botiquin.segundos)
+	Input.action_release("usar")
+	_comprobar(jugador.salud.actual == 20 + botiquin.salud and not botiquin.visible and not jugador.fusil.ocupado, "el botiquín cura una vez y desaparece (salud %d)" % jugador.salud.actual)
+	for otro: Botiquin in get_nodes_in_group(ObjetoUsable.GRUPO).filter(func(o: Node) -> bool: return o is Botiquin and o.visible):
+		_colocar(jugador, otro.global_position + (Vector3(0, 0, 1.4) if otro.global_position.z > -80.0 else Vector3(0, 0, 1.6)))
+		jugador.rotation = Vector3.ZERO
+		jugador.camara.rotation.x = -0.6
+		await _esperar(0.3)
+		_comprobar(otro.puede_usarse() and Vision.libre(jugador, jugador.camara.global_position, otro.global_position + Vector3.UP * 0.25), "se ve y se alcanza %s" % otro.get_path())
+		await _captura("51_%s_%d" % [otro.name, -otro.global_position.z])
+	jugador.camara.rotation.x = 0.0
+
+
+func _probar_hotchkiss() -> void:
+	await _cargar()
+	_quitar_soldados()
+	_nivel.get_node("Companero").queue_free()
+	_nivel.ametralladora.set_physics_process(false)
+	var jugador := _nivel.jugador
+	var arma := _nivel.defensa.hotchkiss
+	var hud := _nivel.get_node("Interfaz/HUD")
+	_colocar(jugador, Vector3(-4.9, 0, -85.8))
+	jugador.rotation = Vector3.ZERO
+	jugador.camara.rotation.x = -0.35
+	await _esperar(0.3)
+	_comprobar(not arma.puede_usarse(), "antes de la llamada no se puede coger")
+	_nivel.defensa.empezar()
+	_comprobar("ametralladora" in str(hud.accion_cercana()), "durante la defensa se ofrece")
+	await _captura("52_hotchkiss")
+	Input.action_press("usar")
+	await _esperar(arma.segundos + 0.8)
+	_comprobar(arma.montada and jugador.montura == arma, "se coge manteniendo F, y no se deja sin soltarla")
+	Input.action_release("usar")
+	jugador.girar(0.0, 3.0)
+	var antes := jugador.global_position
+	Input.action_press("avanzar")
+	await _esperar(0.4)
+	Input.action_release("avanzar")
+	_comprobar(jugador.global_position.distance_to(antes) < 0.05, "manejándola no se anda")
+	await _captura("53_hotchkiss_manejada")
+	Input.action_press("apuntar")
+	await _esperar(0.5)
+	await _captura("54_hotchkiss_mira")
+
+	# Un blanco parado en el campo.
+	var blanco: SoldadoEnemigo = _nivel.defensa.soldados(1)[1]
+	blanco.process_mode = Node.PROCESS_MODE_INHERIT
+	blanco.set_physics_process(false)
+	blanco.show()
+	blanco.global_position = Terreno.suelo(blanco, Vector3(2, 0, -108))
+	await _esperar(0.1)
+	var hacia := blanco.punto_apuntado() - jugador.camara.global_position
+	jugador.girar(rad_to_deg(atan2(-hacia.x, -hacia.z)) - jugador.rotation_degrees.y, rad_to_deg(asin(hacia.normalized().y)) - jugador.camara.global_rotation_degrees.x)
+	Input.action_press("disparar")
+	await _esperar(1.0)
+	await _captura("55_hotchkiss_fuego")
+	_comprobar(arma.municion >= 15 and arma.municion <= 17, "dispara unas ocho balas por segundo (quedan %d)" % arma.municion)
+	_comprobar(blanco.salud.actual < 100, "y hiere a lo lejos (%d de salud)" % blanco.salud.actual)
+	jugador.girar(200.0, 90.0)
+	_comprobar(await _hasta(func() -> bool: return arma.municion == 0, 4.0) and "peine" in hud.texto_municion(), "se acaba el peine")
+	Input.action_release("disparar")
+	_comprobar(absf(jugador.rotation_degrees.y) < Hotchkiss.GIRO + 0.5 and jugador.camara.rotation_degrees.x < Hotchkiss.SUBIR + 0.5, "el giro tiene topes")
+	jugador.girar(-60.0, -14.0)
+	await _esperar(arma.arma.segundos_recarga * 0.6)
+	Input.action_release("apuntar")
+	await _esperar(0.35)
+	await _captura("56_hotchkiss_peine")
+	await _esperar(arma.arma.segundos_recarga * 0.4)
+	_comprobar(arma.municion == 24 and arma.reserva == arma.arma.reserva - 24, "y se cambia solo")
+	Input.action_press("usar")
+	await _esperar(0.8)
+	Input.action_release("usar")
+	_comprobar(not arma.montada and jugador.montura == null and not jugador.fusil.ocupado and jugador.global_position.z > -86.1 and absf(jugador.camara.position.y - 1.52) < 0.01,
+		"otra pulsación la deja donde se cogió, y no se vuelve a coger sola")
+	await _esperar(0.4)
+	_comprobar(jugador.disparar(), "y el fusil vuelve a disparar")
+	# El cerrojo ocupa las manos.
+	await _esperar(1.3)
+	Input.action_press("usar")
+	await _esperar(arma.segundos + 0.2)
+	Input.action_release("usar")
+	_comprobar(arma.montada, "se puede volver a coger")
+	jugador.salud.recibir_dano(1000)
+	await _esperar(0.1)
+	_comprobar(not arma.montada, "al caer se suelta")
+
+
+## De la llamada de teléfono al relevo.
+func _probar_contraataque() -> void:
+	await _cargar()
+	var jugador := _nivel.jugador
+	var defensa := _nivel.defensa
+	_comprobar(_soldados_de(defensa).size() == 10 and _soldados_de(defensa).all(func(s: Node3D) -> bool: return not s.visible and not s.is_in_group("enemigos")),
+		"las oleadas no cuentan hasta que les toca")
+	_nivel.bateria._volar()
+	_quitar_soldados()
+	_nivel.ametralladora.salud.recibir_dano(100)
+	for defensor: SoldadoEnemigo in _nivel.granja.defensores.duplicate():
+		defensor.salud.recibir_dano(100)
+	_colocar(jugador, defensa.telefono.global_position + Vector3(1.2, 0, 0))
+	jugador.rotation = Vector3(0, PI / 2, 0)
+	Input.action_press("usar")
+	await _esperar(0.3)
+	_comprobar(_nivel.granja.supervivientes_encontrados and "teléfono" in str(_nivel.get_node("Interfaz/HUD").accion_cercana()), "se ofrece el teléfono")
+	jugador.camara.rotation.x = -0.6
+	await _captura("44_telefono")
+	jugador.salud.recibir_dano(60)
+	await _esperar(3.2)
+	Input.action_release("usar")
+	_comprobar(defensa.fase == Defensa.Fase.CALMA and PuntoControl.orden_guardado() == 4 and jugador.salud.actual == 100 and not jugador.fusil.ocupado,
+		"al llamar se guarda la partida y empieza la defensa")
+
+	jugador.salud.recibir_dano(100)
+	await _pulsar_reiniciar(false)
+	jugador = _nivel.jugador
+	defensa = _nivel.defensa
+	_nivel.get_node("Companero").queue_free()
+	await _esperar(0.5)
+	_comprobar(defensa.fase == Defensa.Fase.CALMA and _nivel.enemigos_en_pie() == 0 and "prepárate" in _objetivo(_nivel) and jugador.global_position.x < -4.0,
+		"se reintenta desde la casa, antes de la primera oleada")
+	await _captura("45_casa_defensa")
+	jugador.salud.maxima = 100000
+	jugador.salud.actual = 100000
+
+	# Nadie sale de la nada delante del jugador.
+	_colocar(jugador, Vector3(0, 0, -104))
+	await _esperar(defensa.segundos_preparacion)
+	_comprobar(defensa.lanzadas == 0 and "vuelve a la granja" in _objetivo(_nivel), "no aparecen mientras el jugador está en el campo")
+
+	_colocar(jugador, Vector3(8, 0, -84.6))
+	jugador.rotation = Vector3.ZERO
+	jugador.camara.rotation.x = 0.0
+	await _esperar(0.3)
+	_comprobar(defensa.lanzadas == 1 and defensa.en_pie() == 3 and _nivel.enemigos_en_pie() == 3, "sale la primera oleada")
+	await _captura("46_oleada")
+	var primera := defensa.soldados(0)
+	var avanza := await _hasta(func() -> bool: return primera.all(func(s: Node3D) -> bool: return s.global_position.z > -108.0), 20.0)
+	_comprobar(avanza, "avanzan por el campo")
+	await _captura("47_avance")
+	var hiere := await _hasta(func() -> bool: return jugador.salud.actual < 100000, 60.0)
+	_comprobar(hiere, "disparan a quien está en la ventana")
+	# Escondido en un rincón, tienen que ir a buscarlo.
+	_colocar(jugador, Vector3(5, 0, -75))
+	var llega := await _hasta(func() -> bool: return primera.any(func(s: Node3D) -> bool: return s.global_position.z > -88.0 and s.ve_a(jugador)), 90.0)
+	for s: SoldadoEnemigo in primera:
+		print("   ", s.name, " ", s.global_position.snappedf(0.1), " ", Soldado.Estado.keys()[s.estado], " asalta ", s.asalta())
+	_comprobar(llega, "a quien se esconde van a buscarlo")
+	await _captura("48_asalto")
+
+	jugador.salud.actual = 50
+	jugador.salud.maxima = 100
+	for s: SoldadoEnemigo in primera:
+		s.salud.recibir_dano(100)
+	await _esperar(0.1)
+	_comprobar(defensa.fase == Defensa.Fase.CALMA and jugador.salud.actual == 85 and "siguiente oleada" in _objetivo(_nivel), "tras la oleada hay una pausa y curan al jugador")
+	jugador.salud.maxima = 100000
+	jugador.salud.actual = 100000
+	await _esperar(defensa.segundos_entre_oleadas + 0.3)
+	_comprobar(defensa.lanzadas == 2 and defensa.en_pie() == 3, "sale la segunda")
+	for i in 2:
+		defensa.soldados(1)[i].salud.recibir_dano(100)
+	var tercera := await _hasta(func() -> bool: return defensa.lanzadas == 3, defensa.segundos_maximos_oleada + 1.0)
+	_comprobar(tercera and defensa.en_pie() == 5, "si queda uno rezagado, la tercera no espera")
+	for s: SoldadoEnemigo in _soldados_de(defensa):
+		s.salud.recibir_dano(100)
+	await _esperar(0.2)
+	_comprobar(defensa.fase == Defensa.Fase.RELEVO and defensa.relevo.visible and "relevo" in _objetivo(_nivel) and not _nivel.objetivo_cumplido, "al caer la última llega el relevo")
+	_colocar(jugador, Vector3(-1.6, 0, -79.6))
+	jugador.rotation = Vector3.ZERO
+	jugador.rotation.y = PI
+	await _esperar(8.0)
+	await _captura("49_relevo")
+	var fin := await _hasta(func() -> bool: return _nivel.objetivo_cumplido, 14.0)
+	var parados := await _hasta(func() -> bool: return defensa.relevo.get_children().all(func(s: Figurante) -> bool: return not s.en_marcha()), 10.0)
+	await _esperar(0.7)
+	await _captura("50_final")
+	_comprobar(fin and "nuestra" in _objetivo(_nivel), "al reunirse con el oficial se cumple la misión")
+	_comprobar(parados, "todo el relevo llega a su sitio")
+
+
+func _soldados_de(defensa: Defensa) -> Array:
+	var todos := []
+	for i in defensa.oleadas.size():
+		todos.append_array(defensa.soldados(i))
+	return todos
 
 
 func _pulsar_reiniciar(con_mayus: bool) -> void:
@@ -1033,11 +1237,52 @@ func _probar_terreno() -> void:
 	await _esperar(0.3)
 	_comprobar(nido.ve_a(jugador), "de pie en un cráter, la ametralladora te ve")
 	await _captura("16_crater_de_pie")
-	Input.action_press("agacharse")
-	await _esperar(0.4)
+	await _pulsar_agacharse()
+	_comprobar(jugador.postura == Jugador.Postura.AGACHADO, "Ctrl agacha sin mantenerlo pulsado")
 	_comprobar(not nido.ve_a(jugador), "agachado en un cráter, no")
 	await _captura("17_crater_agachado")
-	Input.action_release("agacharse")
+	await _pulsar_agacharse()
+	_comprobar(jugador.camara.position.y < 0.4, "otra pulsación tumba")
+	await _captura("17b_crater_tumbado")
+	# Un techo a 1,3 m deja agacharse, no ponerse de pie.
+	var techo := StaticBody3D.new()
+	var losa := CollisionShape3D.new()
+	losa.shape = BoxShape3D.new()
+	losa.shape.size = Vector3(2.0, 0.1, 2.0)
+	techo.add_child(losa)
+	_nivel.add_child(techo)
+	techo.global_position = jugador.global_position + Vector3.UP * 1.35
+	await _esperar(0.1)
+	await _pulsar_agacharse()
+	_comprobar(jugador.postura == Jugador.Postura.AGACHADO, "bajo un techo bajo se queda agachado")
+	await _pulsar_agacharse()
+	techo.global_position.y -= 0.35
+	await _esperar(0.1)
+	await _pulsar_agacharse()
+	_comprobar(jugador.postura == Jugador.Postura.TUMBADO, "y si tampoco cabe agachado, sigue tumbado")
+	techo.free()
+	await _esperar(0.1)
+	await _pulsar_agacharse()
+	_comprobar(jugador.postura == Jugador.Postura.DE_PIE and jugador.camara.position.y > 1.5, "la tercera pulsación levanta")
+	# Fuera del cráter, tumbado en llano.
+	var en_crater := jugador.global_position
+	_colocar(jugador, Vector3(5, 0, -14))
+	await _pulsar_agacharse()
+	await _pulsar_agacharse()
+	await _captura("17c_llano_tumbado")
+	var tumbado_en := jugador.global_position
+	Input.action_press("avanzar")
+	await _esperar(1.0)
+	Input.action_release("avanzar")
+	var arrastrado := Vector2(jugador.global_position.x - tumbado_en.x, jugador.global_position.z - tumbado_en.z).length()
+	_comprobar(arrastrado > 0.5 and arrastrado < 1.2, "tumbado se arrastra despacio (%.2f m/s)" % arrastrado)
+	Input.action_press("saltar")
+	await _esperar(0.7)
+	Input.action_release("saltar")
+	_comprobar(jugador.postura == Jugador.Postura.DE_PIE and jugador.is_on_floor(), "Espacio levanta sin saltar")
+	_colocar(jugador, en_crater)
+	jugador.salud.curar(100)
+	await _esperar(0.3)
 
 	# Salir andando demuestra que las paredes no atrapan a nadie.
 	jugador.rotation = Vector3.ZERO
@@ -1078,6 +1323,14 @@ func _hasta(condicion: Callable, segundos_maximos: float) -> bool:
 
 
 ## El ratón solo se puede capturar con ventana, así que esto no se comprueba en --headless.
+## Una pulsación corta y el tiempo que tarda el cuerpo en cambiar de postura.
+func _pulsar_agacharse() -> void:
+	Input.action_press("agacharse")
+	await _esperar(0.1)
+	Input.action_release("agacharse")
+	await _esperar(0.6)
+
+
 func _probar_raton() -> void:
 	await _cargar()
 	_nivel.jugador.set_process_unhandled_input(true)

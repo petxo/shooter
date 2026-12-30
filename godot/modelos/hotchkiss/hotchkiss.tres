@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://materiales/relieve.tres" id="relieve"]
+[ext_resource type="Texture2D" path="res://materiales/rugosidad.tres" id="rugosidad"]
+
+[resource]
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+metallic = 0.3
+roughness = 0.7
+roughness_texture = ExtResource("rugosidad")
+normal_enabled = true
+normal_scale = 0.15
+normal_texture = ExtResource("relieve")
+uv1_triplanar = true
+uv1_scale = Vector3(7, 7, 7)

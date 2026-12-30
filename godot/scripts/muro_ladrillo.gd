@@ -7,6 +7,13 @@ const LADRILLO := Vector3(0.34, 0.15, 0.0)
 const COLOR := Color(0.47, 0.31, 0.24)
 const COLOR_REVOCO := Color(0.6, 0.56, 0.48)
 
+## Hiladas sueltas por encima de la caja de colisión. Son solo adorno: las balas las atraviesan, así
+## que donde haya que disparar por encima conviene dejar pocas.
+@export_range(0, 6) var salientes := 3:
+	set(valor):
+		salientes = valor
+		_rehacer()
+
 
 func _construir(destino: Node3D, azar: RandomNumberGenerator) -> void:
 	var posiciones: Array[Transform3D] = []
@@ -15,8 +22,7 @@ func _construir(destino: Node3D, azar: RandomNumberGenerator) -> void:
 	var columnas := roundi(tamano.x / LADRILLO.x)
 	var ancho := tamano.x / columnas
 	for i in columnas + 1:
-		# Lo que sobresale por encima de la caja de colisión es solo adorno.
-		var extra := azar.randi_range(0, 3)
+		var extra := azar.randi_range(0, salientes)
 		for f in filas + extra:
 			var x := (i + (0.0 if f % 2 == 0 else 0.5)) * ancho - tamano.x * 0.5
 			var medio := ancho

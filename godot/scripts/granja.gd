@@ -1,8 +1,8 @@
 class_name Granja
 extends Node
 ## Tramo de la granja. Hasta que se vuela el cañón está cerrada y sus defensores no existen para nadie:
-## ni se ven ni combaten. Al caer todos se abre la casa, y el objetivo se cumple al encontrar dentro a
-## los supervivientes.
+## ni se ven ni combaten. Al caer todos se abre la casa; al encontrar dentro a los supervivientes, sigue
+## Defensa.
 
 @export var nivel: Nivel
 ## Alambrada que corta el camino y paso de navegación que la sustituye al volar.
@@ -20,6 +20,7 @@ extends Node
 
 var abierta := false
 var casa_abierta := false
+var supervivientes_encontrados := false
 
 var _en_guardia := false
 
@@ -49,11 +50,22 @@ func abrir(con_explosion: bool) -> void:
 		soldado.show()
 
 
+## Se vuelve al punto de control de la llamada: casa abierta y sin defensores.
+func dar_por_tomada() -> void:
+	_en_guardia = true
+	casa_abierta = true
+	supervivientes_encontrados = true
+	for i in hojas.size():
+		hojas[i].rotation.y += _giro_hoja(i)
+
+
 func en_pie() -> int:
 	return _vivos().size()
 
 
 func objetivo() -> String:
+	if supervivientes_encontrados:
+		return nivel.defensa.objetivo()
 	if casa_abierta:
 		return "Objetivo: entra en la casa. Alguien pide ayuda."
 	if nivel.jugador.global_position.z > alambrada_z():
@@ -74,9 +86,10 @@ func _physics_process(_delta: float) -> void:
 			soldado.en_espera = false
 	if not casa_abierta and en_pie() == 0:
 		_abrir_casa()
-	if casa_abierta and _ha_encontrado_a_los_supervivientes():
-		nivel.ofensiva.decir("Sargento: Creíamos que no vendría nadie. Tengo dos heridos y casi no nos quedan balas.", 9.0)
-		nivel.terminar()
+	if casa_abierta and not supervivientes_encontrados and _ha_encontrado_a_los_supervivientes():
+		supervivientes_encontrados = true
+		nivel.ofensiva.decir("Sargento: ¡Por fin! Tengo dos heridos y casi no hay balas. El teléfono funciona: ¡pide ayuda!", 9.0)
+		nivel.defensa.ofrecer_telefono()
 
 
 ## Recibe Variant porque un abatido puede ser una instancia ya liberada.
@@ -95,7 +108,11 @@ func _abrir_casa() -> void:
 	Sonidos.reproducir(nivel, Sonidos.CERROJO_ABRIR, hojas[0].global_position, 6.0)
 	var giro := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 	for i in hojas.size():
-		giro.tween_property(hojas[i], "rotation:y", 1.45 if i == 0 else -1.45, 1.6).as_relative()
+		giro.tween_property(hojas[i], "rotation:y", _giro_hoja(i), 1.6).as_relative()
+
+
+func _giro_hoja(i: int) -> float:
+	return 1.45 if i == 0 else -1.45
 
 
 func _ha_encontrado_a_los_supervivientes() -> bool:

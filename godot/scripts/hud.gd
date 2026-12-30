@@ -3,7 +3,8 @@ extends Control
 
 const DURACION_DANO := 0.15
 const DURACION_IMPACTO := 0.3
-const CONTROLES := "WASD mover | Clic izq. disparar, der. apuntar | R recargar | G granada | F usar | Ctrl agacharse | Espacio saltar | Intro reintentar (Mayús: de cero) | Esc soltar ratón"
+const SEGUNDOS_AVISO_MONTURA := 3.5
+const CONTROLES := "WASD mover | Clic izq. disparar, der. apuntar | R recargar | G granada | F usar | Ctrl agacharse/tumbarse | Espacio saltar | Intro reintentar (Mayús: de cero) | Esc ratón"
 
 ## Las licencias de los modelos (modelos/*/LICENCIA.md) obligan a citarlos dentro del juego.
 const CREDITOS := [
@@ -60,6 +61,8 @@ func texto_objetivo() -> String:
 
 
 func texto_municion() -> String:
+	if jugador.montura != null:
+		return jugador.montura.texto_municion()
 	var fusil := jugador.fusil
 	if fusil.estado == Fusil.Estado.RECARGA:
 		return "Recargando…"
@@ -106,12 +109,12 @@ func _avisar_granadas(centro: Vector2) -> void:
 
 ## Lo que se puede hacer con F donde está el jugador y cuánto falta: [texto, progreso], o vacío.
 func accion_cercana() -> Array:
+	if jugador.montura != null:
+		return ["Pulsa F para dejarla", 0.0] if jugador.montura.segundos_montada < SEGUNDOS_AVISO_MONTURA else []
 	if nivel.bateria.puede_colocar():
 		return ["Mantén F para colocar la carga", nivel.bateria.progreso]
-	for caja: Municion in get_tree().get_nodes_in_group(Municion.GRUPO):
-		if caja.puede_usarse():
-			return ["Mantén F para coger munición", caja.progreso]
-	return []
+	var objeto := ObjetoUsable.elegido(get_tree())
+	return [] if objeto == null else ["Mantén F para " + objeto.accion(), objeto.progreso]
 
 
 func _avisar_accion(centro: Vector2) -> void:
@@ -132,8 +135,8 @@ func _draw() -> void:
 	if _aviso_dano > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.8, 0.0, 0.0, 0.25))
 
-	# Al apuntar, la mira es la del propio fusil.
-	if jugador.fusil.apuntado < 0.5:
+	# Al apuntar, la mira es la de la propia arma.
+	if (jugador.fusil.apuntado if jugador.montura == null else jugador.montura.apuntado) < 0.5:
 		draw_line(centro - Vector2(7, 0), centro + Vector2(7, 0), Color.WHITE, 1.0)
 		draw_line(centro - Vector2(0, 7), centro + Vector2(0, 7), Color.WHITE, 1.0)
 

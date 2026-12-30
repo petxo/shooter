@@ -4,6 +4,8 @@ extends StaticBody3D
 ## Soldado de ambiente: ocupa sitio, pero no combate ni forma parte de ningún bando. Reacciona a
 ## lo que le ordena Ofensiva: se encoge con las explosiones y, si está apuntando, cubre el ataque.
 
+const VELOCIDAD_MARCHA := 3.4
+
 @export_range(0.0, 1.0) var postura := 0.0
 @export_range(0.0, 1.0) var apuntado := 0.0
 ## Altura sobre el suelo, para subirlo a un banco de tiro.
@@ -12,6 +14,9 @@ extends StaticBody3D
 var _a_cubierto := 0.0
 var _fuego := 0.0
 var _espera_disparo := 0.0
+## Lo que le queda por andar.
+var _camino := PackedVector3Array()
+var _giro_final := 0.0
 
 @onready var _figura: Figura = $Figura
 
@@ -28,6 +33,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if en_marcha():
+		_andar(delta)
 	_a_cubierto -= delta
 	_fuego -= delta
 	var encogido := _a_cubierto > 0.0
@@ -53,6 +60,37 @@ func abrir_fuego(segundos: float) -> void:
 func silbar() -> void:
 	_a_cubierto = 0.0
 	_figura.silbar()
+
+
+func en_marcha() -> bool:
+	return not _camino.is_empty()
+
+
+## Recorre el camino desde su primer punto y acaba mirando hacia donde se colocó en el editor.
+## Mientras anda no choca: podría dejar encajado al jugador.
+func marchar(camino: PackedVector3Array) -> void:
+	if camino.size() < 2:
+		return
+	_giro_final = rotation.y
+	global_position = Terreno.suelo(self, camino[0])
+	_camino = camino.slice(1)
+	$Colision.disabled = true
+
+
+func _andar(delta: float) -> void:
+	var falta := _camino[0] - global_position
+	falta.y = 0.0
+	if falta.length() < 0.3:
+		_camino.remove_at(0)
+		if not en_marcha():
+			_figura.velocidad = Vector3.ZERO
+			$Colision.disabled = false
+			create_tween().tween_property(self, "rotation:y", rotation.y + angle_difference(rotation.y, _giro_final), 0.5)
+		return
+	var direccion := falta.normalized()
+	_figura.velocidad = direccion * VELOCIDAD_MARCHA
+	global_position = Terreno.suelo(self, global_position + _figura.velocidad * delta)
+	rotation.y = lerp_angle(rotation.y, atan2(-direccion.x, -direccion.z), minf(1.0, 8.0 * delta))
 
 
 func _disparar() -> void:

@@ -3,7 +3,8 @@ extends Soldado
 ## Defiende los alrededores del sitio donde se coloca en el nivel. Si lo flanquean, cambia de
 ## cobertura; si no le queda ninguna, planta cara al descubierto. Quien defiende una trinchera no
 ## sale de ella, ni entra quien está fuera, salvo que Flanqueo lo mande a rodear al jugador: entonces
-## pasa a defender el sitio al que llega.
+## pasa a defender el sitio al que llega. Con avanzar_contra() ataca en vez de defender: salta de
+## cobertura en cobertura hacia alguien y, si no le quedan y no lo ve, va a buscarlo.
 
 const GRANADA := preload("res://escenas/granada_palo.tscn")
 const DESNIVEL_MAXIMO := 0.4
@@ -12,6 +13,13 @@ const DESNIVEL_MAXIMO := 0.4
 @export var radio_defensa := 9.0
 ## Está a otra cosa: no combate hasta que lo atacan o alguien lo pone a false (véase Bateria).
 @export var en_espera := false
+
+@export_group("Avance")
+## Lo que aguanta en cada cobertura antes de saltar a la siguiente; varía un 30 %.
+@export var segundos_por_salto := 8.0
+@export var salto_minimo := 2.0
+## Cuántos de su bando pueden ir a la vez a buscar al jugador al descubierto.
+@export var asaltantes_maximos := 2
 
 @export_group("Granadas")
 @export var granadas := 0
@@ -29,11 +37,17 @@ const DANO := 90
 const ALTURA_MANO := 1.85
 ## No flanquea desde más cerca que esto, ni pasa tan cerca por el camino.
 const FLANQUEO_MINIMO := 5.0
+## Mientras avanza puede cambiar a otra cobertura que esté así de cerca de la elegida.
+const RADIO_AVANCE := 6.0
 
 var _lanzando := 0.0
 var _impulso := Vector3.ZERO
 ## Mientras flanquea, el jugador: no se distrae con otros.
 var _flanqueado: Node3D
+## Contra quien avanza, o null si defiende su puesto.
+var _objetivo: Node3D
+var _asalta := false
+var _espera_salto := 0.0
 
 @onready var _espera_granada := segundos_antes_de_lanzar
 @onready var _puesto := global_position
@@ -60,6 +74,8 @@ func _physics_process(delta: float) -> void:
 		_figura.apuntado = maxf(0.0, _figura.apuntado - 8.0 * delta)
 		return
 	super(delta)
+	if _objetivo != null:
+		_avanzar(delta)
 	if granadas > 0 and _tiene_blanco_para_granada():
 		_espera_granada -= delta
 		if _espera_granada <= 0.0 and not _empezar_lanzamiento():
@@ -114,6 +130,68 @@ func _soltar_granada() -> void:
 	granada.angular_velocity = global_basis.x * -9.0
 
 
+func avanzar_contra(quien: Node3D) -> void:
+	en_espera = false
+	_objetivo = quien
+	_espera_salto = randf_range(0.0, 1.5)
+
+
+func asalta() -> bool:
+	return _asalta and salud.esta_vivo()
+
+
+## Deja su cobertura por otra más cercana al objetivo.
+func _avanzar(delta: float) -> void:
+	_espera_salto -= delta
+	if _asalta or _esta_en_pie(_flanqueado) or not _esta_en_pie(_objetivo) or not _esta_en_pie(_rival):
+		return
+	if estado == Estado.SIN_COBERTURA:
+		_espera_salto = minf(_espera_salto, 1.0)
+	elif estado != Estado.CUBIERTO:
+		return
+	if _espera_salto > 0.0:
+		return
+	_espera_salto = segundos_por_salto * randf_range(0.7, 1.3)
+	var siguiente := _cobertura_mas_cerca()
+	if siguiente != null:
+		_puesto = siguiente.global_position
+		_ocupar(siguiente)
+	elif not _puede_ver_a(_objetivo):
+		var asaltantes := get_tree().get_nodes_in_group("enemigos").filter(
+			func(otro: Node) -> bool: return otro is SoldadoEnemigo and otro.asalta()).size()
+		_asalta = asaltantes < asaltantes_maximos
+
+
+## La primera que encuentra en dirección al objetivo; mejor si desde ella se le puede disparar.
+func _cobertura_mas_cerca() -> PuntoCobertura:
+	var blanco: Vector3 = _objetivo.punto_apuntado()
+	var limite := global_position.distance_to(_objetivo.global_position) - salto_minimo
+	var antes := _puesto
+	var mejor: PuntoCobertura = null
+	var menor := INF
+	for punto: PuntoCobertura in get_tree().get_nodes_in_group(PuntoCobertura.GRUPO):
+		if punto.global_position.distance_to(_objetivo.global_position) > limite:
+			continue
+		var coste := global_position.distance_to(punto.global_position)
+		if coste >= menor:
+			continue
+		_puesto = punto.global_position
+		if not punto.protege_de(blanco) or not _sirve(punto):
+			continue
+		if not punto.asomo_hacia(blanco, arma.alcance).is_finite():
+			coste += 5.0
+		if coste < menor:
+			mejor = punto
+			menor = coste
+	_puesto = antes
+	return mejor
+
+
+## Desde donde está, o asomándose. Agachado tras una cobertura baja no se ve a nadie.
+func _puede_ver_a(quien: Node3D) -> bool:
+	return ve_a(quien) or (_cobertura != null and _cobertura.asomo_hacia(quien.punto_apuntado(), arma.alcance).is_finite())
+
+
 func puede_flanquear() -> bool:
 	return salud.esta_vivo() and estado == Estado.CUBIERTO and _lanzando <= 0.0
 
@@ -160,6 +238,8 @@ func _elegir_rival() -> Node3D:
 
 
 func _punto_permitido(punto: PuntoCobertura) -> bool:
+	if _objetivo != null:
+		return not _asalta and _puesto.distance_to(punto.global_position) <= RADIO_AVANCE
 	return _puesto.distance_to(punto.global_position) <= radio_defensa \
 		and absf(punto.global_position.y - _puesto.y) < DESNIVEL_MAXIMO
 
@@ -170,5 +250,9 @@ func _encara_al_rival() -> bool:
 
 func _actuar_sin_cobertura() -> void:
 	_agente.target_position = global_position
+	if _asalta and _esta_en_pie(_objetivo) and not ve_a(_objetivo):
+		_agente.target_position = _objetivo.global_position
+		# Al encontrarlo todavía tiene que apuntar.
+		_espera = maxf(_espera, segundos_apuntar)
 	if _rival != null and _espera <= 0.0 and ve_a(_rival):
 		_disparar()

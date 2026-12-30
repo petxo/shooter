@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://duhli1w1x2lqo"
+path="res://.godot/imported/peine.obj-c3d7893b42aafb29eb9083a0ed1653aa.mesh"
+
+[deps]
+
+files=["res://.godot/imported/peine.obj-c3d7893b42aafb29eb9083a0ed1653aa.mesh"]
+
+source_file="res://modelos/hotchkiss/peine.obj"
+dest_files=["res://.godot/imported/peine.obj-c3d7893b42aafb29eb9083a0ed1653aa.mesh", "res://.godot/imported/peine.obj-c3d7893b42aafb29eb9083a0ed1653aa.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

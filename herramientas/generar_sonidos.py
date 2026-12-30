@@ -172,6 +172,31 @@ def main():
             agua[inicio + i] += 0.12 * sin(2 * pi * tono * (1 + i / FRECUENCIA * 9) * i / FRECUENCIA) * exp(-i / FRECUENCIA * 110)
     guardar("impacto_agua", agua, 0.7)
 
+    # Teléfono de campaña: carraca de la manivela y los dos timbres que hace sonar.
+    s = 1.9
+    telefono = [0.0] * int(s * FRECUENCIA)
+    diente = ruido(0.02, 900, 6000)
+    for golpe in range(int(1.3 * 24)):
+        inicio = int(golpe / 24 * FRECUENCIA)
+        for i, x in enumerate(diente):
+            telefono[inicio + i] += 0.3 * x * exp(-i / FRECUENCIA * 200)
+        tono = 1850 if golpe % 2 else 2140
+        for i in range(min(int(0.5 * FRECUENCIA), len(telefono) - inicio)):
+            t = i / FRECUENCIA
+            telefono[inicio + i] += 0.3 * exp(-t * 11) * (sin(2 * pi * tono * t) + 0.4 * sin(2 * pi * tono * 2.76 * t) * exp(-t * 20))
+    guardar("telefono", telefono, 0.5)
+
+    # Venda: un desgarro de tela y dos vueltas al apretarla.
+    s = 1.0
+    tela = ruido(s, 900, 7000)
+    venda = []
+    for i in range(int(s * FRECUENCIA)):
+        t = i / FRECUENCIA
+        desgarro = (0.6 + 0.4 * sin(2 * pi * 70 * t)) * max(0.0, 1 - abs(t - 0.14) / 0.14)
+        vueltas = sum(0.35 * exp(-((t - centro) / 0.07) ** 2) for centro in (0.5, 0.8))
+        venda.append(tela[i] * (desgarro + vueltas))
+    guardar("venda", venda, 0.45)
+
 
 if __name__ == "__main__":
     main()

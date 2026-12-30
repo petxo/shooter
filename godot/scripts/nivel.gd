@@ -15,6 +15,9 @@ extends Node3D
 @export var punto_granja: PuntoControl
 @export var bateria: Bateria
 @export var granja: Granja
+## Se guarda al pedir ayuda por teléfono.
+@export var punto_defensa: PuntoControl
+@export var defensa: Defensa
 
 var objetivo_cumplido := false
 
@@ -25,10 +28,15 @@ func _ready() -> void:
 	punto_control.preparar()
 	punto_trinchera.preparar()
 	punto_granja.preparar()
+	punto_defensa.preparar()
 	granja.preparar()
+	defensa.preparar()
 	if PuntoControl.orden_guardado() >= punto_granja.orden:
 		bateria.dar_por_volado()
 		granja.abrir(false)
+	if PuntoControl.orden_guardado() >= punto_defensa.orden:
+		granja.dar_por_tomada()
+		defensa.empezar()
 
 
 func _unhandled_input(evento: InputEvent) -> void:

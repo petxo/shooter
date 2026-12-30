@@ -36,6 +36,10 @@
 [ext_resource type="Script" path="res://scripts/granja.gd" id="granja"]
 [ext_resource type="Script" path="res://scripts/municion.gd" id="municion"]
 [ext_resource type="Script" path="res://scripts/punto_cobertura.gd" id="cobertura"]
+[ext_resource type="Script" path="res://scripts/telefono.gd" id="telefono"]
+[ext_resource type="Script" path="res://scripts/botiquin.gd" id="botiquin"]
+[ext_resource type="PackedScene" path="res://escenas/hotchkiss.tscn" id="hotchkiss"]
+[ext_resource type="Script" path="res://scripts/defensa.gd" id="defensa"]
 
 [sub_resource type="Gradient" id="barro_colores"]
 offsets = PackedFloat32Array(0.25, 0.5, 0.75)
@@ -185,9 +189,9 @@ agent_radius = 0.5
 agent_max_climb = 0.3
 agent_max_slope = 48.0
 cell_height = 0.1
-filter_baking_aabb = AABB(-13.5, -5, -110, 27, 15, 123)
+filter_baking_aabb = AABB(-13.5, -5, -126, 27, 15, 139)
 
-[node name="Nivel" type="Node3D" node_paths=PackedStringArray("jugador", "ametralladora", "escenario", "reunion", "ofensiva", "punto_control", "punto_trinchera", "bateria", "punto_granja", "granja")]
+[node name="Nivel" type="Node3D" node_paths=PackedStringArray("jugador", "ametralladora", "escenario", "reunion", "ofensiva", "punto_control", "punto_trinchera", "bateria", "punto_granja", "granja", "punto_defensa", "defensa")]
 script = ExtResource("nivel")
 jugador = NodePath("Jugador")
 ametralladora = NodePath("Ametralladora")
@@ -199,6 +203,8 @@ punto_trinchera = NodePath("PuntoTrinchera")
 bateria = NodePath("Bateria")
 punto_granja = NodePath("PuntoGranja")
 granja = NodePath("Granja")
+punto_defensa = NodePath("PuntoDefensa")
+defensa = NodePath("Defensa")
 
 [node name="Ambiente" type="WorldEnvironment" parent="."]
 environment = SubResource("ambiente")
@@ -219,7 +225,7 @@ script = ExtResource("terreno")
 material = SubResource("tierra")
 llanos = Array[Vector3]([Vector3(-1, 3.5, -1), Vector3(0, 3.5, -18.3), Vector3(3, 4, -51), Vector3(-8, 2.5, -50.5), Vector3(0, 14, -80)])
 zona = Rect2(-30, -130, 60, 154)
-zona_juego = Rect2(-13.5, -110, 27, 123)
+zona_juego = Rect2(-13.5, -126, 27, 139)
 
 [node name="CraterDerecho" type="Marker3D" parent="Escenario/Terreno"]
 position = Vector3(8.8, 0, -15)
@@ -285,6 +291,12 @@ profundidad = 0.9
 position = Vector3(6.5, 0, -99.5)
 script = ExtResource("crater")
 radio = 2.6
+profundidad = 0.9
+
+[node name="CraterCampoLejano" type="Marker3D" parent="Escenario/Terreno"]
+position = Vector3(0.5, 0, -106)
+script = ExtResource("crater")
+radio = 2.4
 profundidad = 0.9
 
 [node name="Trinchera" type="Path3D" parent="Escenario/Terreno"]
@@ -989,25 +1001,29 @@ semilla = 75
 [node name="TapiaBaja1" type="StaticBody3D" parent="Escenario/Granja"]
 position = Vector3(-10.4, 0, -91)
 script = ExtResource("ladrillo")
-tamano = Vector3(6, 1.05, 0.5)
+salientes = 1
+tamano = Vector3(6, 0.9, 0.5)
 semilla = 76
 
 [node name="TapiaBaja2" type="StaticBody3D" parent="Escenario/Granja"]
 position = Vector3(-4.2, 0, -91)
 script = ExtResource("ladrillo")
-tamano = Vector3(6, 1.05, 0.5)
+salientes = 1
+tamano = Vector3(6, 0.9, 0.5)
 semilla = 77
 
 [node name="TapiaBaja3" type="StaticBody3D" parent="Escenario/Granja"]
 position = Vector3(4.2, 0, -91)
 script = ExtResource("ladrillo")
-tamano = Vector3(6, 1.05, 0.5)
+salientes = 1
+tamano = Vector3(6, 0.9, 0.5)
 semilla = 78
 
 [node name="TapiaBaja4" type="StaticBody3D" parent="Escenario/Granja"]
 position = Vector3(10.4, 0, -91)
 script = ExtResource("ladrillo")
-tamano = Vector3(6, 1.05, 0.5)
+salientes = 1
+tamano = Vector3(6, 0.9, 0.5)
 semilla = 79
 
 [node name="CaminoSacosIzquierdo" type="StaticBody3D" parent="Escenario/Granja"]
@@ -1119,19 +1135,19 @@ semilla = 95
 [node name="CercaCampoFondo1" type="StaticBody3D" parent="Escenario/Granja"]
 position = Vector3(-9, 0, -111)
 script = ExtResource("alambrada")
-tamano = Vector3(9, 1.0, 0.8)
+tamano = Vector3(7, 1.0, 0.8)
 semilla = 96
 
 [node name="CercaCampoFondo2" type="StaticBody3D" parent="Escenario/Granja"]
 position = Vector3(0, 0, -111)
 script = ExtResource("alambrada")
-tamano = Vector3(9, 1.0, 0.8)
+tamano = Vector3(7, 1.0, 0.8)
 semilla = 97
 
 [node name="CercaCampoFondo3" type="StaticBody3D" parent="Escenario/Granja"]
 position = Vector3(9, 0, -111)
 script = ExtResource("alambrada")
-tamano = Vector3(9, 1.0, 0.8)
+tamano = Vector3(7, 1.0, 0.8)
 semilla = 98
 
 [node name="CoberturaGraneroSalida" type="Marker3D" parent="Escenario/Granja"]
@@ -1162,6 +1178,83 @@ con_coberturas = false
 [node name="Municion" type="Node3D" parent="Escenario/Granja/CartuchosCasa" node_paths=PackedStringArray("jugador")]
 script = ExtResource("municion")
 jugador = NodePath("../../../../Jugador")
+
+[node name="MesaTelefono" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-11.2, 0, -77.5)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("cajon")
+tamano = Vector3(1.0, 0.72, 0.6)
+semilla = 101
+con_coberturas = false
+altura_base = -0.02
+
+[node name="Telefono" type="Node3D" parent="Escenario/Granja/MesaTelefono" node_paths=PackedStringArray("jugador")]
+position = Vector3(0, 0.72, 0)
+script = ExtResource("telefono")
+jugador = NodePath("../../../../Jugador")
+segundos = 3.0
+
+[node name="TarimaHotchkiss" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-4.9, 0, -87.25)
+script = ExtResource("cajon")
+tamano = Vector3(1.15, 0.54, 1.75)
+semilla = 110
+con_coberturas = false
+
+[node name="Hotchkiss" parent="Escenario/Granja/TarimaHotchkiss" node_paths=PackedStringArray("jugador") instance=ExtResource("hotchkiss")]
+position = Vector3(0, 0.54, -0.15)
+jugador = NodePath("../../../../Jugador")
+
+[node name="SacosHotchkiss" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-4.9, 0, -88.8)
+script = ExtResource("sacos")
+tamano = Vector3(2.6, 1, 0.6)
+semilla = 111
+con_coberturas = false
+
+[node name="BotiquinNido" type="Node3D" parent="Escenario" node_paths=PackedStringArray("jugador")]
+position = Vector3(0.5, 0, -24.95)
+rotation_degrees = Vector3(0, 14, 0)
+script = ExtResource("botiquin")
+jugador = NodePath("../../Jugador")
+
+[node name="Botiquin" type="Node3D" parent="Escenario/CajaEnemigaViveres" node_paths=PackedStringArray("jugador")]
+position = Vector3(0, 0.55, 0)
+rotation_degrees = Vector3(0, 12, 0)
+script = ExtResource("botiquin")
+jugador = NodePath("../../../Jugador")
+
+[node name="BotiquinBateria" type="Node3D" parent="Escenario/Granja" node_paths=PackedStringArray("jugador")]
+position = Vector3(-3.2, 0, -56.3)
+rotation_degrees = Vector3(0, -20, 0)
+script = ExtResource("botiquin")
+jugador = NodePath("../../../Jugador")
+
+[node name="BotiquinGranero" type="Node3D" parent="Escenario/Granja" node_paths=PackedStringArray("jugador")]
+position = Vector3(10.9, 0, -85.2)
+rotation_degrees = Vector3(0, -25, 0)
+script = ExtResource("botiquin")
+jugador = NodePath("../../../Jugador")
+
+[node name="BotiquinCasa" type="Node3D" parent="Escenario/Granja" node_paths=PackedStringArray("jugador")]
+position = Vector3(-10.9, 0, -81.2)
+rotation_degrees = Vector3(0, 20, 0)
+script = ExtResource("botiquin")
+jugador = NodePath("../../../Jugador")
+
+[node name="CampoMuroIzquierdo" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-10.2, 0, -104.5)
+script = ExtResource("ladrillo")
+salientes = 1
+tamano = Vector3(2.6, 0.9, 0.5)
+semilla = 102
+
+[node name="CampoMuroDerecho" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(10.4, 0, -106)
+script = ExtResource("ladrillo")
+salientes = 1
+tamano = Vector3(2.6, 0.9, 0.5)
+semilla = 103
 
 [node name="Paso" type="NavigationLink3D" parent="Escenario/Granja"]
 position = Vector3(0, 0, -61)
@@ -1335,6 +1428,92 @@ position = Vector3(-10.6, 0, -75.6)
 rotation_degrees = Vector3(0, -120, 0)
 postura = 1.0
 
+[node name="Oleadas" type="Node3D" parent="."]
+
+[node name="Primera" type="Node3D" parent="Oleadas"]
+
+[node name="Soldado1" parent="Oleadas/Primera" instance=ExtResource("soldado")]
+position = Vector3(-11, 0, -119)
+rotation_degrees = Vector3(0, 180, 0)
+punteria = 0.35
+
+[node name="Soldado2" parent="Oleadas/Primera" instance=ExtResource("soldado")]
+position = Vector3(-7.5, 0, -121)
+rotation_degrees = Vector3(0, 180, 0)
+punteria = 0.35
+
+[node name="Soldado3" parent="Oleadas/Primera" instance=ExtResource("soldado")]
+position = Vector3(-4, 0, -119.5)
+rotation_degrees = Vector3(0, 180, 0)
+punteria = 0.35
+granadas = 1
+
+[node name="Segunda" type="Node3D" parent="Oleadas"]
+
+[node name="Soldado1" parent="Oleadas/Segunda" instance=ExtResource("soldado")]
+position = Vector3(-2.5, 0, -120)
+rotation_degrees = Vector3(0, 180, 0)
+punteria = 0.35
+
+[node name="Soldado2" parent="Oleadas/Segunda" instance=ExtResource("soldado")]
+position = Vector3(1, 0, -122)
+rotation_degrees = Vector3(0, 180, 0)
+punteria = 0.35
+
+[node name="Soldado3" parent="Oleadas/Segunda" instance=ExtResource("soldado")]
+position = Vector3(4.5, 0, -120)
+rotation_degrees = Vector3(0, 180, 0)
+punteria = 0.35
+granadas = 1
+
+[node name="Tercera" type="Node3D" parent="Oleadas"]
+
+[node name="Soldado1" parent="Oleadas/Tercera" instance=ExtResource("soldado")]
+position = Vector3(-9, 0, -121)
+rotation_degrees = Vector3(0, 180, 0)
+punteria = 0.35
+
+[node name="Soldado2" parent="Oleadas/Tercera" instance=ExtResource("soldado")]
+position = Vector3(3.5, 0, -122)
+rotation_degrees = Vector3(0, 180, 0)
+punteria = 0.35
+
+[node name="Soldado3" parent="Oleadas/Tercera" instance=ExtResource("soldado")]
+position = Vector3(7.5, 0, -119.5)
+rotation_degrees = Vector3(0, 180, 0)
+punteria = 0.35
+granadas = 1
+
+[node name="Soldado4" parent="Oleadas/Tercera" instance=ExtResource("soldado")]
+position = Vector3(11, 0, -121)
+rotation_degrees = Vector3(0, 180, 0)
+punteria = 0.35
+
+[node name="Relevo" type="Node3D" parent="."]
+
+[node name="Oficial" parent="Relevo" instance=ExtResource("figurante")]
+position = Vector3(-1.4, 0, -77)
+rotation_degrees = Vector3(0, 60, 0)
+
+[node name="Soldado1" parent="Relevo" instance=ExtResource("figurante")]
+position = Vector3(0.9, 0, -76.2)
+rotation_degrees = Vector3(0, 20, 0)
+
+[node name="Soldado2" parent="Relevo" instance=ExtResource("figurante")]
+position = Vector3(-1.6, 0, -81.2)
+rotation_degrees = Vector3(0, 10, 0)
+
+[node name="Soldado3" parent="Relevo" instance=ExtResource("figurante")]
+position = Vector3(2.6, 0, -77.4)
+rotation_degrees = Vector3(0, -30, 0)
+
+[node name="Soldado4" parent="Relevo" instance=ExtResource("figurante")]
+position = Vector3(2.4, 0, -83.6)
+rotation_degrees = Vector3(0, 0, 0)
+
+[node name="EntradaRelevo" type="Marker3D" parent="."]
+position = Vector3(0, 0, -47)
+
 [node name="PuntoControl" type="Marker3D" parent="." node_paths=PackedStringArray("jugador", "companero", "ofensiva", "exigidos")]
 position = Vector3(7, 0, -20.5)
 rotation_degrees = Vector3(0, -62, 0)
@@ -1364,6 +1543,17 @@ companero = NodePath("../Companero")
 ofensiva = NodePath("../Ofensiva")
 orden = 3
 mensaje = "cañón inutilizado. ¡Camino abierto a la granja!"
+
+[node name="PuntoDefensa" type="Marker3D" parent="." node_paths=PackedStringArray("jugador", "companero", "ofensiva")]
+position = Vector3(-9.4, 0, -78.9)
+script = ExtResource("punto_control")
+jugador = NodePath("../Jugador")
+companero = NodePath("../Companero")
+ofensiva = NodePath("../Ofensiva")
+orden = 4
+mensaje = "ayuda pedida. ¡Hay que aguantar!"
+sitio_companero = Vector3(2.4, 0, 0.6)
+reserva_minima = 45
 
 [node name="Limites" type="StaticBody3D" parent="."]
 collision_layer = 16
@@ -1442,6 +1632,17 @@ defensores = [NodePath("../DefensoresGranja/AvanzadaIzquierda"), NodePath("../De
 hojas = [NodePath("../Escenario/Granja/CasaHojaDerecha"), NodePath("../Escenario/Granja/CasaHojaIzquierda")]
 supervivientes = NodePath("../Supervivientes")
 sargento = NodePath("../Supervivientes/Sargento")
+
+[node name="Defensa" type="Node" parent="." node_paths=PackedStringArray("nivel", "telefono", "hotchkiss", "punto", "oleadas", "relevo", "entrada_relevo")]
+script = ExtResource("defensa")
+nivel = NodePath("..")
+telefono = NodePath("../Escenario/Granja/MesaTelefono/Telefono")
+hotchkiss = NodePath("../Escenario/Granja/TarimaHotchkiss/Hotchkiss")
+punto = NodePath("../PuntoDefensa")
+oleadas = [NodePath("../Oleadas/Primera"), NodePath("../Oleadas/Segunda"), NodePath("../Oleadas/Tercera")]
+avisos = Array[String](["Sargento: ¡Ahí vienen! ¡Por la izquierda del campo!", "Sargento: ¡Otra vez! ¡Vienen por el centro!", "Sargento: ¡Son más! ¡Por todo el campo! ¡Aguanta!"])
+relevo = NodePath("../Relevo")
+entrada_relevo = NodePath("../EntradaRelevo")
 
 [node name="Flanqueo" type="Node" parent="." node_paths=PackedStringArray("nivel")]
 script = ExtResource("flanqueo")
