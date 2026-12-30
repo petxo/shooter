@@ -7,6 +7,8 @@ extends Node3D
 @export var piedras := 260
 @export var tablones := 34
 @export var tocones := 22
+## Donde se reparte. Vacía, la zona_azar del terreno.
+@export var zona := Rect2()
 
 
 func _ready() -> void:
@@ -44,9 +46,9 @@ func _ready() -> void:
 
 
 func _sitio(terreno: Terreno, azar: RandomNumberGenerator) -> Vector3:
-	var zona := terreno.zona_azar.grow(-Terreno.BORDE)
-	var x := azar.randf_range(zona.position.x, zona.end.x)
-	var z := azar.randf_range(zona.position.y, zona.end.y)
+	var sitio := (zona if zona.has_area() else terreno.zona_azar).grow(-Terreno.BORDE)
+	var x := azar.randf_range(sitio.position.x, sitio.end.x)
+	var z := azar.randf_range(sitio.position.y, sitio.end.y)
 	if terreno.cerca_de_trinchera(x, z, 1.5):
 		return _sitio(terreno, azar)
 	return Vector3(x, terreno.altura(x, z), z)

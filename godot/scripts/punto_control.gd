@@ -1,6 +1,6 @@
 class_name PuntoControl
 extends Marker3D
-## Guarda la partida cuando caen los enemigos de «exigidos». Puede haber varios: vale el de mayor
+## Guarda la partida cuando caen los enemigos de «exigidos», o cuando alguien llama a guardar(). Puede haber varios: vale el de mayor
 ## «orden» de los alcanzados. Al reiniciar, Nivel lo repone: el
 ## jugador aparece aquí, curado y con su munición, y los enemigos abatidos hasta entonces no vuelven.
 ## El sitio y su orientación son los de este nodo; debe quedar fuera de la vista de los demás enemigos.
@@ -33,6 +33,10 @@ static func hay_guardado() -> bool:
 	return not _guardado.is_empty()
 
 
+static func orden_guardado() -> int:
+	return _guardado.get("orden", 0)
+
+
 static func olvidar() -> void:
 	_guardado = {}
 
@@ -41,9 +45,9 @@ static func olvidar() -> void:
 func preparar() -> void:
 	for enemigo: Node3D in get_tree().get_nodes_in_group("enemigos"):
 		_enemigos[owner.get_path_to(enemigo)] = enemigo
-	if _guardado.get("orden", 0) == orden:
+	if orden_guardado() == orden:
 		_reponer()
-	if _guardado.get("orden", 0) >= orden:
+	if orden_guardado() >= orden:
 		return
 	for enemigo in exigidos:
 		enemigo.salud.agotada.connect(_comprobar)
@@ -59,11 +63,17 @@ func pendiente() -> bool:
 
 
 func _comprobar() -> void:
-	if _guardado.get("orden", 0) >= orden or not jugador.salud.esta_vivo() or pendiente():
+	if not pendiente():
+		guardar()
+
+
+## Los «retirados» tampoco vuelven al reintentar, aunque sigan en pie.
+func guardar(retirados: Array = []) -> void:
+	if orden_guardado() >= orden or not jugador.salud.esta_vivo():
 		return
 	_guardado = {
 		"orden": orden,
-		"caidos": _enemigos.keys().filter(func(ruta: NodePath) -> bool: return not _en_pie(_enemigos[ruta])),
+		"caidos": _enemigos.keys().filter(func(ruta: NodePath) -> bool: return not _en_pie(_enemigos[ruta]) or _enemigos[ruta] in retirados),
 		"municion": jugador.fusil.municion,
 		"reserva": maxi(jugador.fusil.reserva, reserva_minima),
 		"granadas": maxi(jugador.granadas, granadas_minimas),

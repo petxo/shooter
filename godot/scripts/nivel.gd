@@ -11,7 +11,10 @@ extends Node3D
 @export var punto_control: PuntoControl
 ## Se guarda al caer la trinchera enemiga.
 @export var punto_trinchera: PuntoControl
+## Se guarda al volar el cañón.
+@export var punto_granja: PuntoControl
 @export var bateria: Bateria
+@export var granja: Granja
 
 var objetivo_cumplido := false
 
@@ -21,6 +24,11 @@ func _ready() -> void:
 	_calcular_navegacion()
 	punto_control.preparar()
 	punto_trinchera.preparar()
+	punto_granja.preparar()
+	granja.preparar()
+	if PuntoControl.orden_guardado() >= punto_granja.orden:
+		bateria.dar_por_volado()
+		granja.abrir(false)
 
 
 func _unhandled_input(evento: InputEvent) -> void:
@@ -44,12 +52,18 @@ func ametralladora_en_pie() -> bool:
 	return is_instance_valid(ametralladora) and ametralladora.salud.esta_vivo()
 
 
-## Si la explosión también alcanza al jugador, la misión no está cumplida.
+## Si la explosión también alcanza al jugador, no se guarda ni se abre el camino.
 func _al_volar_el_canon() -> void:
 	if not jugador.salud.esta_vivo():
 		return
+	# Los que queden de las posiciones anteriores siguen luchando, pero no vuelven al reintentar.
+	punto_granja.guardar(get_tree().get_nodes_in_group("enemigos"))
+	granja.abrir(true)
+
+
+## Final de la misión.
+func terminar() -> void:
 	objetivo_cumplido = true
-	ofensiva.decir("Compañero: ¡Ese ya no dispara más! ¡Camino libre a la granja!", 8.0)
 	# Quien quede deja de luchar: ya no se puede perder.
 	for enemigo: Node in get_tree().get_nodes_in_group("enemigos"):
 		enemigo.set_physics_process(false)
@@ -61,11 +75,13 @@ func _al_volar_el_canon() -> void:
 func _calcular_navegacion() -> void:
 	var geometria := NavigationMeshSourceGeometryData3D.new()
 	var al_escenario := escenario.global_transform.affine_inverse()
-	for nodo in escenario.get_children():
+	for nodo in escenario.find_children("*", "StaticBody3D", true, false):
 		if nodo is Terreno:
 			geometria.add_faces(nodo.caras(nodo.zona_juego.grow(1.0)), al_escenario * nodo.global_transform)
 		elif nodo is Obstaculo:
-			geometria.add_faces(nodo.caras_navegacion(), al_escenario)
+			var caras: PackedVector3Array = nodo.caras_navegacion()
+			if not caras.is_empty():
+				geometria.add_faces(caras, al_escenario)
 	var malla: NavigationMesh = escenario.navigation_mesh.duplicate()
 	NavigationServer3D.bake_from_source_geometry_data(malla, geometria)
 	escenario.navigation_mesh = malla

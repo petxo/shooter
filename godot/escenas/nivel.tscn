@@ -32,6 +32,10 @@
 [ext_resource type="PackedScene" path="res://escenas/ametralladora.tscn" id="ametralladora"]
 [ext_resource type="PackedScene" path="res://escenas/soldado_enemigo.tscn" id="soldado"]
 [ext_resource type="PackedScene" path="res://escenas/companero.tscn" id="companero"]
+[ext_resource type="Script" path="res://scripts/pieza_modelada.gd" id="pieza"]
+[ext_resource type="Script" path="res://scripts/granja.gd" id="granja"]
+[ext_resource type="Script" path="res://scripts/municion.gd" id="municion"]
+[ext_resource type="Script" path="res://scripts/punto_cobertura.gd" id="cobertura"]
 
 [sub_resource type="Gradient" id="barro_colores"]
 offsets = PackedFloat32Array(0.25, 0.5, 0.75)
@@ -181,9 +185,9 @@ agent_radius = 0.5
 agent_max_climb = 0.3
 agent_max_slope = 48.0
 cell_height = 0.1
-filter_baking_aabb = AABB(-13.5, -5, -60, 27, 15, 73)
+filter_baking_aabb = AABB(-13.5, -5, -110, 27, 15, 123)
 
-[node name="Nivel" type="Node3D" node_paths=PackedStringArray("jugador", "ametralladora", "escenario", "reunion", "ofensiva", "punto_control", "punto_trinchera", "bateria")]
+[node name="Nivel" type="Node3D" node_paths=PackedStringArray("jugador", "ametralladora", "escenario", "reunion", "ofensiva", "punto_control", "punto_trinchera", "bateria", "punto_granja", "granja")]
 script = ExtResource("nivel")
 jugador = NodePath("Jugador")
 ametralladora = NodePath("Ametralladora")
@@ -193,6 +197,8 @@ ofensiva = NodePath("Ofensiva")
 punto_control = NodePath("PuntoControl")
 punto_trinchera = NodePath("PuntoTrinchera")
 bateria = NodePath("Bateria")
+punto_granja = NodePath("PuntoGranja")
+granja = NodePath("Granja")
 
 [node name="Ambiente" type="WorldEnvironment" parent="."]
 environment = SubResource("ambiente")
@@ -211,7 +217,9 @@ navigation_mesh = SubResource("navegacion")
 [node name="Terreno" type="StaticBody3D" parent="Escenario"]
 script = ExtResource("terreno")
 material = SubResource("tierra")
-llanos = Array[Vector3]([Vector3(-1, 3.5, -1), Vector3(0, 3.5, -18.3), Vector3(3, 4, -51), Vector3(-8, 2.5, -50.5)])
+llanos = Array[Vector3]([Vector3(-1, 3.5, -1), Vector3(0, 3.5, -18.3), Vector3(3, 4, -51), Vector3(-8, 2.5, -50.5), Vector3(0, 14, -80)])
+zona = Rect2(-30, -130, 60, 154)
+zona_juego = Rect2(-13.5, -110, 27, 123)
 
 [node name="CraterDerecho" type="Marker3D" parent="Escenario/Terreno"]
 position = Vector3(8.8, 0, -15)
@@ -253,6 +261,30 @@ profundidad = 0.9
 position = Vector3(4.6, 0, -43)
 script = ExtResource("crater")
 radio = 2.3
+profundidad = 0.9
+
+[node name="CraterCaminoIzquierdo" type="Marker3D" parent="Escenario/Terreno"]
+position = Vector3(-3.4, 0, -65.2)
+script = ExtResource("crater")
+radio = 2.2
+profundidad = 0.9
+
+[node name="CraterCaminoDerecho" type="Marker3D" parent="Escenario/Terreno"]
+position = Vector3(9.6, 0, -65.4)
+script = ExtResource("crater")
+radio = 2.4
+profundidad = 0.9
+
+[node name="CraterCampoIzquierdo" type="Marker3D" parent="Escenario/Terreno"]
+position = Vector3(-6, 0, -98)
+script = ExtResource("crater")
+radio = 2.6
+profundidad = 0.9
+
+[node name="CraterCampoDerecho" type="Marker3D" parent="Escenario/Terreno"]
+position = Vector3(6.5, 0, -99.5)
+script = ExtResource("crater")
+radio = 2.6
 profundidad = 0.9
 
 [node name="Trinchera" type="Path3D" parent="Escenario/Terreno"]
@@ -598,10 +630,22 @@ tamano = Vector3(9, 1.0, 0.8)
 semilla = 53
 
 [node name="CercaFondo2" type="StaticBody3D" parent="Escenario"]
+position = Vector3(-3, 0, -61)
+script = ExtResource("alambrada")
+tamano = Vector3(3, 1.0, 0.8)
+semilla = 71
+
+[node name="AlambradaPaso" type="StaticBody3D" parent="Escenario"]
 position = Vector3(0, 0, -61)
 script = ExtResource("alambrada")
-tamano = Vector3(9, 1.0, 0.8)
-semilla = 54
+tamano = Vector3(3, 1.0, 0.8)
+semilla = 72
+
+[node name="CercaFondo4" type="StaticBody3D" parent="Escenario"]
+position = Vector3(3, 0, -61)
+script = ExtResource("alambrada")
+tamano = Vector3(3, 1.0, 0.8)
+semilla = 73
 
 [node name="CercaFondo3" type="StaticBody3D" parent="Escenario"]
 position = Vector3(9, 0, -61)
@@ -680,6 +724,458 @@ altura_base = -0.06
 
 [node name="Decorado" type="Node3D" parent="Escenario"]
 script = ExtResource("decorado")
+
+[node name="Granja" type="Node3D" parent="Escenario"]
+
+[node name="CasaEsquinaSO" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-12, 0, -74)
+script = ExtResource("pieza")
+pieza = "esquina"
+
+[node name="CasaEsquinaSE" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-4, 0, -74)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("pieza")
+pieza = "esquina"
+
+[node name="CasaEsquinaNE" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-4, 0, -82)
+rotation_degrees = Vector3(0, 180, 0)
+script = ExtResource("pieza")
+pieza = "esquina"
+
+[node name="CasaEsquinaNO" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-12, 0, -82)
+rotation_degrees = Vector3(0, -90, 0)
+script = ExtResource("pieza")
+pieza = "esquina"
+
+[node name="CasaFrente" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-8, 0, -74)
+script = ExtResource("pieza")
+pieza = "pared_tapiada"
+
+[node name="CasaFondo" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-8, 0, -82)
+rotation_degrees = Vector3(0, 180, 0)
+script = ExtResource("pieza")
+pieza = "pared_ventana_entera"
+
+[node name="CasaOeste" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-12, 0, -78)
+rotation_degrees = Vector3(0, -90, 0)
+script = ExtResource("pieza")
+pieza = "pared_lisa"
+
+[node name="CasaPuerta" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-4, 0, -78)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("pieza")
+pieza = "pared_paso"
+
+[node name="CasaHojaDerecha" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-4.05, 0, -77.22)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("pieza")
+pieza = "hoja_puerta"
+
+[node name="CasaHojaIzquierda" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-4.05, 0, -78.78)
+rotation_degrees = Vector3(0, 270, 0)
+script = ExtResource("pieza")
+pieza = "hoja_puerta"
+
+[node name="CasaHastialSur" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-8, 0, -74)
+script = ExtResource("pieza")
+pieza = "hastial"
+
+[node name="CasaHastialNorte" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-8, 0, -82)
+rotation_degrees = Vector3(0, 180, 0)
+script = ExtResource("pieza")
+pieza = "hastial"
+
+[node name="CasaTejado1" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-12, 0, -76)
+rotation_degrees = Vector3(0, -90, 0)
+script = ExtResource("pieza")
+pieza = "tejado_entero"
+altura_base = 0.03
+
+[node name="CasaTejado2" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-12, 0, -80)
+rotation_degrees = Vector3(0, -90, 0)
+script = ExtResource("pieza")
+pieza = "tejado_hundido"
+altura_base = 0.03
+
+[node name="CasaTejado3" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-4, 0, -76)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("pieza")
+pieza = "tejado_hundido"
+altura_base = 0.03
+
+[node name="CasaTejado4" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-4, 0, -80)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("pieza")
+pieza = "tejado_entero"
+altura_base = 0.03
+
+[node name="GraneroEsquinaSO" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(4, 0, -74)
+script = ExtResource("pieza")
+pieza = "esquina"
+
+[node name="GraneroEsquinaSE" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(12, 0, -74)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("pieza")
+pieza = "esquina"
+
+[node name="GraneroEsquinaNE" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(12, 0, -86)
+rotation_degrees = Vector3(0, 180, 0)
+script = ExtResource("pieza")
+pieza = "esquina"
+
+[node name="GraneroEsquinaNO" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(4, 0, -86)
+rotation_degrees = Vector3(0, -90, 0)
+script = ExtResource("pieza")
+pieza = "esquina"
+
+[node name="GraneroPuerta" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(8, 0, -74)
+script = ExtResource("pieza")
+pieza = "pared_puerta"
+
+[node name="GraneroFondo" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(8, 0, -86)
+rotation_degrees = Vector3(0, 180, 0)
+script = ExtResource("pieza")
+pieza = "pared_ventana_entera"
+
+[node name="GraneroOeste" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(4, 0, -78)
+rotation_degrees = Vector3(0, -90, 0)
+script = ExtResource("pieza")
+pieza = "pared_lisa_b"
+
+[node name="GraneroSalida" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(4, 0, -82)
+rotation_degrees = Vector3(0, -90, 0)
+script = ExtResource("pieza")
+pieza = "pared_puerta"
+
+[node name="GraneroEste1" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(12, 0, -78)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("pieza")
+pieza = "pared_lisa"
+
+[node name="GraneroEste2" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(12, 0, -82)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("pieza")
+pieza = "pared_lisa_b"
+
+[node name="GraneroHastialSur" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(8, 0, -74)
+script = ExtResource("pieza")
+pieza = "hastial"
+
+[node name="GraneroHastialNorte" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(8, 0, -86)
+rotation_degrees = Vector3(0, 180, 0)
+script = ExtResource("pieza")
+pieza = "hastial"
+
+[node name="GraneroTejado1" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(12, 0, -76)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("pieza")
+pieza = "tejado_entero"
+altura_base = 0.03
+
+[node name="GraneroTejado2" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(12, 0, -80)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("pieza")
+pieza = "tejado_hundido"
+altura_base = 0.03
+
+[node name="GraneroTejado3" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(12, 0, -84)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("pieza")
+pieza = "tejado_entero"
+altura_base = 0.03
+
+[node name="GraneroTejado4" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(4, 0, -76)
+rotation_degrees = Vector3(0, -90, 0)
+script = ExtResource("pieza")
+pieza = "tejado_hundido"
+altura_base = 0.03
+
+[node name="GraneroTejado5" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(4, 0, -84)
+rotation_degrees = Vector3(0, -90, 0)
+script = ExtResource("pieza")
+pieza = "tejado_entero"
+altura_base = 0.03
+
+[node name="Porton" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-2, 0, -74)
+script = ExtResource("pieza")
+pieza = "pared_puerta"
+
+[node name="Tapia" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(2, 0, -74)
+script = ExtResource("pieza")
+pieza = "pared_lisa_b"
+
+[node name="Carro" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(0.9, 0, -78.6)
+rotation_degrees = Vector3(0, -12, 0)
+script = ExtResource("pieza")
+pieza = "carro"
+menos_barro = 0.4
+tamano = Vector3(2.1, 1.1, 0.6)
+cubre = true
+altura_base = -0.05
+
+[node name="Pozo" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-2.3, 0, -84.6)
+script = ExtResource("pieza")
+pieza = "pozo"
+tamano = Vector3(1.55, 1.04, 1.55)
+cubre = true
+altura_base = -0.05
+
+[node name="Lena" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(1.7, 0, -85.8)
+script = ExtResource("pieza")
+pieza = "lena"
+tamano = Vector3(2.2, 1.1, 0.85)
+cubre = true
+altura_base = -0.05
+
+[node name="GraneroVigas" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(9.4, 0, -81.6)
+script = ExtResource("pieza")
+pieza = "vigas"
+tamano = Vector3(2.6, 0.9, 1.0)
+cubre = true
+altura_base = -0.05
+
+[node name="GraneroCajas" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(9.6, 0, -77.2)
+rotation_degrees = Vector3(0, 6, 0)
+script = ExtResource("cajon")
+tamano = Vector3(1.6, 1.1, 0.9)
+semilla = 74
+
+[node name="HuertoCajas" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-8.4, 0, -86.2)
+rotation_degrees = Vector3(0, -8, 0)
+script = ExtResource("cajon")
+tamano = Vector3(1.5, 1.05, 0.8)
+semilla = 75
+
+[node name="TapiaBaja1" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-10.4, 0, -91)
+script = ExtResource("ladrillo")
+tamano = Vector3(6, 1.05, 0.5)
+semilla = 76
+
+[node name="TapiaBaja2" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-4.2, 0, -91)
+script = ExtResource("ladrillo")
+tamano = Vector3(6, 1.05, 0.5)
+semilla = 77
+
+[node name="TapiaBaja3" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(4.2, 0, -91)
+script = ExtResource("ladrillo")
+tamano = Vector3(6, 1.05, 0.5)
+semilla = 78
+
+[node name="TapiaBaja4" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(10.4, 0, -91)
+script = ExtResource("ladrillo")
+tamano = Vector3(6, 1.05, 0.5)
+semilla = 79
+
+[node name="CaminoSacosIzquierdo" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-6.6, 0, -71)
+script = ExtResource("sacos")
+tamano = Vector3(2.2, 1, 0.8)
+semilla = 80
+
+[node name="CaminoSacosDerecho" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(5, 0, -71)
+script = ExtResource("sacos")
+tamano = Vector3(2.2, 1, 0.8)
+semilla = 81
+
+[node name="CaminoMuroIzquierdo" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-8.8, 0, -65.5)
+script = ExtResource("ladrillo")
+tamano = Vector3(2.4, 2.1, 0.5)
+semilla = 82
+
+[node name="CaminoMuroDerecho" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(4.6, 0, -65)
+script = ExtResource("ladrillo")
+tamano = Vector3(2.4, 2.1, 0.5)
+semilla = 83
+
+[node name="CierreOeste" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-12.95, 0, -74.6)
+script = ExtResource("alambrada")
+tamano = Vector3(1.7, 1.0, 0.8)
+semilla = 84
+
+[node name="CierreEste" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(12.95, 0, -74.6)
+script = ExtResource("alambrada")
+tamano = Vector3(1.7, 1.0, 0.8)
+semilla = 85
+
+[node name="CercaCampoI1" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-14.3, 0, -66)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("alambrada")
+tamano = Vector3(9, 1.0, 0.8)
+semilla = 86
+
+[node name="CercaCampoD1" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(14.3, 0, -66)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("alambrada")
+tamano = Vector3(9, 1.0, 0.8)
+semilla = 87
+
+[node name="CercaCampoI2" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-14.3, 0, -76)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("alambrada")
+tamano = Vector3(9, 1.0, 0.8)
+semilla = 88
+
+[node name="CercaCampoD2" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(14.3, 0, -76)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("alambrada")
+tamano = Vector3(9, 1.0, 0.8)
+semilla = 89
+
+[node name="CercaCampoI3" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-14.3, 0, -86)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("alambrada")
+tamano = Vector3(9, 1.0, 0.8)
+semilla = 90
+
+[node name="CercaCampoD3" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(14.3, 0, -86)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("alambrada")
+tamano = Vector3(9, 1.0, 0.8)
+semilla = 91
+
+[node name="CercaCampoI4" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-14.3, 0, -96)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("alambrada")
+tamano = Vector3(9, 1.0, 0.8)
+semilla = 92
+
+[node name="CercaCampoD4" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(14.3, 0, -96)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("alambrada")
+tamano = Vector3(9, 1.0, 0.8)
+semilla = 93
+
+[node name="CercaCampoI5" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-14.3, 0, -105.5)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("alambrada")
+tamano = Vector3(9, 1.0, 0.8)
+semilla = 94
+
+[node name="CercaCampoD5" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(14.3, 0, -105.5)
+rotation_degrees = Vector3(0, 90, 0)
+script = ExtResource("alambrada")
+tamano = Vector3(9, 1.0, 0.8)
+semilla = 95
+
+[node name="CercaCampoFondo1" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-9, 0, -111)
+script = ExtResource("alambrada")
+tamano = Vector3(9, 1.0, 0.8)
+semilla = 96
+
+[node name="CercaCampoFondo2" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(0, 0, -111)
+script = ExtResource("alambrada")
+tamano = Vector3(9, 1.0, 0.8)
+semilla = 97
+
+[node name="CercaCampoFondo3" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(9, 0, -111)
+script = ExtResource("alambrada")
+tamano = Vector3(9, 1.0, 0.8)
+semilla = 98
+
+[node name="CoberturaGraneroSalida" type="Marker3D" parent="Escenario/Granja"]
+position = Vector3(4.9, 0, -80.4)
+script = ExtResource("cobertura")
+asomarse = Vector3(0, 0, -1.6)
+
+[node name="CartuchosBateria" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-4.6, 0, -56.4)
+rotation_degrees = Vector3(0, 12, 0)
+script = ExtResource("cajon")
+tamano = Vector3(0.9, 0.5, 0.45)
+semilla = 99
+con_coberturas = false
+
+[node name="Municion" type="Node3D" parent="Escenario/Granja/CartuchosBateria" node_paths=PackedStringArray("jugador")]
+script = ExtResource("municion")
+jugador = NodePath("../../../../Jugador")
+
+[node name="CartuchosCasa" type="StaticBody3D" parent="Escenario/Granja"]
+position = Vector3(-5.2, 0, -80.9)
+rotation_degrees = Vector3(0, 12, 0)
+script = ExtResource("cajon")
+tamano = Vector3(0.9, 0.5, 0.45)
+semilla = 100
+con_coberturas = false
+
+[node name="Municion" type="Node3D" parent="Escenario/Granja/CartuchosCasa" node_paths=PackedStringArray("jugador")]
+script = ExtResource("municion")
+jugador = NodePath("../../../../Jugador")
+
+[node name="Paso" type="NavigationLink3D" parent="Escenario/Granja"]
+position = Vector3(0, 0, -61)
+enabled = false
+start_position = Vector3(0, 0, 1.6)
+end_position = Vector3(0, 0, -1.6)
+
+[node name="DecoradoGranja" type="Node3D" parent="Escenario/Granja"]
+script = ExtResource("decorado")
+semilla = 12
+piedras = 170
+tablones = 22
+tocones = 16
+zona = Rect2(-30, -130, 60, 70)
 
 [node name="Reunion" type="Marker3D" parent="."]
 position = Vector3(0.5, -1.6, 7.4)
@@ -784,6 +1280,61 @@ rotation_degrees = Vector3(0, 180, 0)
 en_espera = true
 punteria = 0.4
 
+[node name="DefensoresGranja" type="Node3D" parent="."]
+
+[node name="AvanzadaIzquierda" parent="DefensoresGranja" instance=ExtResource("soldado")]
+position = Vector3(-6.4, 0, -72.2)
+rotation_degrees = Vector3(0, 180, 0)
+punteria = 0.4
+
+[node name="AvanzadaDerecha" parent="DefensoresGranja" instance=ExtResource("soldado")]
+position = Vector3(5, 0, -72.2)
+rotation_degrees = Vector3(0, 180, 0)
+punteria = 0.4
+
+[node name="PatioCarro" parent="DefensoresGranja" instance=ExtResource("soldado")]
+position = Vector3(1.2, 0, -80)
+rotation_degrees = Vector3(0, 180, 0)
+en_espera = true
+punteria = 0.4
+
+[node name="PatioPozo" parent="DefensoresGranja" instance=ExtResource("soldado")]
+position = Vector3(-2.2, 0, -86.4)
+rotation_degrees = Vector3(0, 180, 0)
+en_espera = true
+punteria = 0.4
+granadas = 1
+
+[node name="GraneroVigas" parent="DefensoresGranja" instance=ExtResource("soldado")]
+position = Vector3(9.6, 0, -83)
+rotation_degrees = Vector3(0, 180, 0)
+en_espera = true
+punteria = 0.35
+radio_defensa = 5.0
+
+[node name="GraneroSalida" parent="DefensoresGranja" instance=ExtResource("soldado")]
+position = Vector3(6, 0, -80.6)
+rotation_degrees = Vector3(0, 180, 0)
+en_espera = true
+punteria = 0.35
+radio_defensa = 5.0
+
+[node name="Supervivientes" type="Node3D" parent="."]
+
+[node name="Sargento" parent="Supervivientes" instance=ExtResource("figurante")]
+position = Vector3(-8.6, 0, -77.6)
+rotation_degrees = Vector3(0, -100, 0)
+
+[node name="Herido1" parent="Supervivientes" instance=ExtResource("figurante")]
+position = Vector3(-11, 0, -79.4)
+rotation_degrees = Vector3(0, -60, 0)
+postura = 1.0
+
+[node name="Herido2" parent="Supervivientes" instance=ExtResource("figurante")]
+position = Vector3(-10.6, 0, -75.6)
+rotation_degrees = Vector3(0, -120, 0)
+postura = 1.0
+
 [node name="PuntoControl" type="Marker3D" parent="." node_paths=PackedStringArray("jugador", "companero", "ofensiva", "exigidos")]
 position = Vector3(7, 0, -20.5)
 rotation_degrees = Vector3(0, -62, 0)
@@ -805,6 +1356,15 @@ orden = 2
 mensaje = "trinchera tomada. ¡Ahora, a por el cañón!"
 sitio_companero = Vector3(1.4, 0, 0.1)
 
+[node name="PuntoGranja" type="Marker3D" parent="." node_paths=PackedStringArray("jugador", "companero", "ofensiva")]
+position = Vector3(-1.5, 0, -41.9)
+script = ExtResource("punto_control")
+jugador = NodePath("../Jugador")
+companero = NodePath("../Companero")
+ofensiva = NodePath("../Ofensiva")
+orden = 3
+mensaje = "cañón inutilizado. ¡Camino abierto a la granja!"
+
 [node name="Limites" type="StaticBody3D" parent="."]
 collision_layer = 16
 collision_mask = 0
@@ -825,7 +1385,7 @@ rotation_degrees = Vector3(-90, 0, 0)
 shape = SubResource("limite")
 
 [node name="Fondo" type="CollisionShape3D" parent="Limites"]
-position = Vector3(0, 0, -60)
+position = Vector3(0, 0, -110)
 rotation_degrees = Vector3(90, 0, 0)
 shape = SubResource("limite")
 
@@ -838,11 +1398,11 @@ position = Vector3(-24, 0, -38)
 position = Vector3(30, 0, -52)
 
 [node name="ColumnaFondo" parent="Humos" instance=ExtResource("humo")]
-position = Vector3(-6, 0, -62)
+position = Vector3(-23, 0, -96)
 
 [node name="NieblaBaja" type="FogVolume" parent="."]
-position = Vector3(0, 0.6, -20)
-size = Vector3(110, 6, 110)
+position = Vector3(0, 0.6, -48)
+size = Vector3(110, 6, 166)
 material = SubResource("niebla_material")
 
 [node name="Artilleria" type="Node3D" parent="." node_paths=PackedStringArray("jugador")]
@@ -872,6 +1432,16 @@ script = ExtResource("bateria")
 nivel = NodePath("..")
 canon = NodePath("../Escenario/Canon")
 servidores = [NodePath("../Soldados/BateriaIzquierda"), NodePath("../Soldados/BateriaDerecha"), NodePath("../Soldados/BateriaFondo"), NodePath("../Soldados/BateriaCajas"), NodePath("../Soldados/BateriaFlanco")]
+
+[node name="Granja" type="Node" parent="." node_paths=PackedStringArray("nivel", "alambrada", "paso", "defensores", "hojas", "supervivientes", "sargento")]
+script = ExtResource("granja")
+nivel = NodePath("..")
+alambrada = NodePath("../Escenario/AlambradaPaso")
+paso = NodePath("../Escenario/Granja/Paso")
+defensores = [NodePath("../DefensoresGranja/AvanzadaIzquierda"), NodePath("../DefensoresGranja/AvanzadaDerecha"), NodePath("../DefensoresGranja/PatioCarro"), NodePath("../DefensoresGranja/PatioPozo"), NodePath("../DefensoresGranja/GraneroVigas"), NodePath("../DefensoresGranja/GraneroSalida")]
+hojas = [NodePath("../Escenario/Granja/CasaHojaDerecha"), NodePath("../Escenario/Granja/CasaHojaIzquierda")]
+supervivientes = NodePath("../Supervivientes")
+sargento = NodePath("../Supervivientes/Sargento")
 
 [node name="Flanqueo" type="Node" parent="." node_paths=PackedStringArray("nivel")]
 script = ExtResource("flanqueo")

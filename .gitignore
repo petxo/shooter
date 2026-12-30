@@ -6,3 +6,6 @@ backup_unreal/Saved/
 
 # Copias de seguridad de Blender.
 *.blend1
+
+# Python
+__pycache__/

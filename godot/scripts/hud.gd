@@ -39,7 +39,7 @@ func _process(delta: float) -> void:
 
 func texto_objetivo() -> String:
 	if nivel.objetivo_cumplido:
-		return "Objetivo cumplido: cañón inutilizado. Pulsa Intro para volver a jugar."
+		return "Objetivo cumplido: la granja de Saint-Martin es nuestra. Pulsa Intro para volver a jugar."
 	if not jugador.salud.esta_vivo():
 		if PuntoControl.hay_guardado():
 			return "Has caído. Pulsa Intro para volver al punto de control."
@@ -48,6 +48,8 @@ func texto_objetivo() -> String:
 		return nivel.ofensiva.objetivo()
 	if nivel.bateria.carga != null:
 		return "Objetivo: ¡aléjate! La carga estalla en %d s." % ceili(nivel.bateria.carga.segundos_restantes())
+	if nivel.granja.abierta:
+		return nivel.granja.objetivo()
 	if nivel.ametralladora_en_pie():
 		return "Objetivo: flanquea y elimina la ametralladora. Enemigos en pie: %d" % nivel.punto_control.en_pie()
 	if nivel.punto_control.pendiente():
@@ -102,17 +104,27 @@ func _avisar_granadas(centro: Vector2) -> void:
 	_texto(centro + Vector2(-ancho * 0.5, 150.0), texto, 24, Color(1.0, 0.5, 0.3))
 
 
-## Qué hacer junto al cañón y cuánto falta.
-func _avisar_carga(centro: Vector2) -> void:
-	if not nivel.bateria.puede_colocar():
+## Lo que se puede hacer con F donde está el jugador y cuánto falta: [texto, progreso], o vacío.
+func accion_cercana() -> Array:
+	if nivel.bateria.puede_colocar():
+		return ["Mantén F para colocar la carga", nivel.bateria.progreso]
+	for caja: Municion in get_tree().get_nodes_in_group(Municion.GRUPO):
+		if caja.puede_usarse():
+			return ["Mantén F para coger munición", caja.progreso]
+	return []
+
+
+func _avisar_accion(centro: Vector2) -> void:
+	var accion := accion_cercana()
+	if accion.is_empty():
 		return
-	var texto := "Mantén F para colocar la carga"
+	var texto: String = accion[0]
 	var ancho := get_theme_default_font().get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 	_texto(centro + Vector2(-ancho * 0.5, 60.0), texto, 22)
-	if nivel.bateria.progreso > 0.0:
+	if accion[1] > 0.0:
 		var barra := Rect2(centro + Vector2(-110.0, 74.0), Vector2(220.0, 10.0))
 		draw_rect(barra, Color(0, 0, 0, 0.6))
-		draw_rect(Rect2(barra.position, Vector2(barra.size.x * nivel.bateria.progreso, barra.size.y)), Color(1.0, 0.75, 0.3))
+		draw_rect(Rect2(barra.position, Vector2(barra.size.x * accion[1], barra.size.y)), Color(1.0, 0.75, 0.3))
 
 
 func _draw() -> void:
@@ -130,7 +142,7 @@ func _draw() -> void:
 			draw_line(centro + esquina * 16.0, centro + esquina * 9.0, Color(1.0, 0.2, 0.1), 2.0)
 
 	_avisar_granadas(centro)
-	_avisar_carga(centro)
+	_avisar_accion(centro)
 	_texto(Vector2(30, 40), texto_objetivo(), 20)
 	_texto(Vector2(30, 65), CONTROLES, 15)
 	if muestra_creditos():

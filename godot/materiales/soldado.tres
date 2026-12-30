@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://materiales/soldado.gdshader" id="sombreador"]
+[ext_resource type="Texture2D" path="res://texturas/arpillera_color.jpg" id="color"]
+[ext_resource type="Texture2D" path="res://texturas/arpillera_normal.jpg" id="normal"]
+[ext_resource type="Texture2D" path="res://materiales/relieve.tres" id="relieve"]
+
+[resource]
+shader = ExtResource("sombreador")
+shader_parameter/tela_color = ExtResource("color")
+shader_parameter/tela_normal = ExtResource("normal")
+shader_parameter/relieve = ExtResource("relieve")
+shader_parameter/fuerza_tejido = 0.5
+shader_parameter/fuerza_relieve = 0.6

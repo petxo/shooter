@@ -1,6 +1,6 @@
 class_name Bateria
 extends Node
-## Final de la misión: el cañón que hay que volar y los que lo sirven. Mientras no los atacan,
+## El cañón que hay que volar para abrir el camino a la granja, y los que lo sirven. Mientras no los atacan,
 ## disparan por encima de las trincheras y no combaten; se ponen a la defensiva cuando cae la
 ## trinchera, cuando el jugador se acerca o cuando hieren a alguno.
 
@@ -88,9 +88,14 @@ func _colocar(delta: float) -> void:
 
 
 func _volar() -> void:
+	dar_por_volado()
+	inutilizada.emit()
+
+
+## Lo deja como tras la explosión, sin avisar: se vuelve a un punto de control posterior.
+func dar_por_volado() -> void:
 	carga = null
 	canon.destrozado = true
 	var humo: Node3D = preload("res://escenas/humo.tscn").instantiate()
 	nivel.add_child(humo)
 	humo.global_position = canon.global_position
-	inutilizada.emit()

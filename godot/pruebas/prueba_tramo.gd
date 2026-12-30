@@ -26,7 +26,7 @@ func _ejecutar() -> void:
 		"fusil": _probar_fusil, "ambiente": _probar_ambiente, "terreno": _probar_terreno,
 		"trinchera": _probar_trinchera, "asalto": _probar_asalto,
 		"granadas": _probar_granadas, "defensa": _probar_defensa, "flanqueo": _probar_flanqueo, "control": _probar_control,
-		"bateria": _probar_bateria, "piezas": _probar_piezas,
+		"bateria": _probar_bateria, "piezas": _probar_piezas, "granja": _probar_granja,
 	}
 	# El ratón solo se puede capturar con ventana.
 	if _capturar:
@@ -102,7 +102,7 @@ func _probar_basico() -> void:
 	_nivel.get_node("Companero").queue_free()
 	_quitar_soldados()
 	_colocar(jugador, Vector3(5, 0, -14))
-	await _esperar(60.0 if not _capturar else 30.0)
+	await _hasta(func() -> bool: return not jugador.salud.esta_vivo(), 90.0)
 	_comprobar(not jugador.salud.esta_vivo(), "el fuego continuado abate al jugador")
 	var antes := jugador.position
 	Input.action_press("avanzar")
@@ -185,6 +185,27 @@ func _probar_figura() -> void:
 		figura._process(1.0 / 60.0)
 	_comprobar(figura._piezas.cabeza.position.y < 0.35, "al caer queda en el suelo")
 	figura.free()
+
+	# En los tres modelos, los huesos siguen a las piezas y las manos llegan al fusil o a los puños de la ametralladora.
+	for caso: Array in [[ModeloSoldado.Uniforme.FRANCES, Figura.Arma3D.FUSIL], [ModeloSoldado.Uniforme.ALEMAN, Figura.Arma3D.FUSIL],
+			[ModeloSoldado.Uniforme.ALEMAN_ABRIGO, Figura.Arma3D.FUSIL], [ModeloSoldado.Uniforme.ALEMAN, Figura.Arma3D.AMETRALLADORA]]:
+		var soldado := Figura.new()
+		soldado.pisa_terreno = false
+		soldado.uniforme = caso[0]
+		soldado.lleva = caso[1]
+		root.add_child(soldado)
+		await process_frame
+		soldado.set_process(false)
+		var lejos := 0.0
+		for apuntado: float in [0.0, 1.0]:
+			soldado.apuntado = apuntado
+			for i in 60:
+				soldado._process(1.0 / 60.0)
+			for lado: float in [-1.0, 1.0]:
+				var mano := soldado._modelo.get_bone_pose_position(soldado._modelo.find_bone("manod" if lado > 0.0 else "manoi"))
+				lejos = maxf(lejos, mano.distance_to(soldado._arma.transform * soldado._agarre(lado).origin))
+		_comprobar(lejos < 0.02, "uniforme %d, arma %d: la sujeta con las dos manos" % caso)
+		soldado.free()
 
 
 func _probar_soldados() -> void:
@@ -299,7 +320,7 @@ func _probar_ambiente() -> void:
 	await _cargar()
 	var figuras := _nivel.find_children("Figura", "Figura", true, false)
 	_comprobar(figuras.all(func(f: Figura) -> bool:
-		return (f.casco == PiezasSoldado.Casco.ADRIAN) == (f.fusil == PiezasSoldado.Modelo.BERTHIER)), "los franceses llevan el Berthier y los enemigos el Gewehr")
+		return (f.uniforme == ModeloSoldado.Uniforme.FRANCES) == (f.fusil == PiezasSoldado.Modelo.BERTHIER)), "los franceses llevan el Berthier y los enemigos el Gewehr")
 	_quitar_soldados()
 	var jugador := _nivel.jugador
 	var artilleria: Artilleria = _nivel.get_node("Artilleria")
@@ -650,6 +671,8 @@ func _probar_flanqueo() -> void:
 	_comprobar(dispara, "llega a un sitio desde el que lo ve")
 	jugador.rotation.y = PI / 2
 	await _captura("31_flanqueo")
+	# Con su puntería normal puede pasar medio minuto fallando.
+	enviado.punteria = 1.0
 	_comprobar(await _hasta(func() -> bool: return jugador.salud.actual < jugador.salud.maxima, 40.0), "y lo hiere")
 	enviado.salud.recibir_dano(100)
 	await _esperar(flanqueo.segundos_entre_flanqueos - 1.0)
@@ -732,8 +755,7 @@ func _probar_control() -> void:
 		"se vuelve dentro de la trinchera tomada")
 	await _esperar(8.0)
 	_comprobar(jugador.salud.actual == 100, "y a cubierto de la batería")
-	_nivel.bateria._volar()
-	_comprobar(_nivel.objetivo_cumplido, "la misión se puede terminar desde ahí")
+	_nivel.terminar()
 	await _pulsar_reiniciar(false)
 	_comprobar(not PuntoControl.hay_guardado() and _nivel.enemigos_en_pie() == 12, "tras ganar, Intro empieza de cero")
 
@@ -812,7 +834,9 @@ func _probar_bateria() -> void:
 	await _hasta(func() -> bool: return bateria.carga == null, 8.0)
 	await _captura("37_explosion")
 	_comprobar(jugador.salud.actual > 60, "da tiempo a alejarse (%d)" % jugador.salud.actual)
-	_comprobar(_nivel.objetivo_cumplido and bateria.canon.destrozado and "cañón inutilizado" in _objetivo(_nivel), "la explosión lo destroza y cumple la misión")
+	_comprobar(not _nivel.objetivo_cumplido and bateria.canon.destrozado and _nivel.granja.abierta and "cañón inutilizado" in _nivel.ofensiva.subtitulo,
+		"la explosión lo destroza y abre el camino a la granja")
+	_nivel.terminar()
 	var hud := _nivel.get_node("Interfaz/HUD")
 	var autores := ["remidoes3d", "Janovich", "DU1701", "thomas", "LukasBobor"]
 	_comprobar(hud.muestra_creditos() and range(autores.size()).all(func(i: int) -> bool: return autores[i] in hud.CREDITOS[i * 2]),
@@ -829,7 +853,7 @@ func _probar_bateria() -> void:
 	await _esperar(_nivel.bateria.segundos_colocar + 0.2)
 	Input.action_release("usar")
 	await _hasta(func() -> bool: return _nivel.bateria.canon.destrozado, 10.0)
-	_comprobar(not _nivel.jugador.salud.esta_vivo() and not _nivel.objetivo_cumplido, "quien se queda al lado muere y no cumple la misión")
+	_comprobar(not _nivel.jugador.salud.esta_vivo() and not _nivel.granja.abierta and not PuntoControl.hay_guardado(), "quien se queda al lado muere y no abre el camino")
 
 
 ## Las piezas de edificio modeladas en Blender.
@@ -871,6 +895,102 @@ func _probar_piezas() -> void:
 	await _captura("38_piezas")
 
 
+## Del cañón a encontrar a los supervivientes.
+func _probar_granja() -> void:
+	await _cargar()
+	var jugador := _nivel.jugador
+	var granja := _nivel.granja
+	var defensores := granja.defensores.duplicate()
+	_comprobar(defensores.size() == 6 and defensores.all(func(s: Node3D) -> bool: return not s.visible and not s.is_in_group("enemigos")),
+		"hasta volar el cañón, la granja no cuenta")
+	_quitar_soldados()
+	_nivel.ametralladora.salud.recibir_dano(100)
+	_nivel.get_node("Companero").queue_free()
+	_colocar(jugador, Vector3(0, 0, -59))
+	jugador.rotation = Vector3.ZERO
+	Input.action_press("avanzar")
+	await _esperar(1.5)
+	Input.action_release("avanzar")
+	_comprobar(jugador.global_position.z > -61.5, "la alambrada corta el paso")
+	_colocar(jugador, Vector3(-1.5, 0, -42))
+	jugador.fusil.reserva = 5
+	_nivel.bateria._volar()
+	await _esperar(1.0)
+	_comprobar(granja.abierta and _nivel.enemigos_en_pie() == 6 and "cruza la alambrada" in _objetivo(_nivel), "al volarlo, se abre y aparecen sus defensores")
+	_comprobar(PuntoControl.orden_guardado() == 3, "y se guarda la partida")
+
+	jugador.salud.recibir_dano(100)
+	await _pulsar_reiniciar(false)
+	jugador = _nivel.jugador
+	granja = _nivel.granja
+	defensores = granja.defensores.duplicate()
+	_nivel.get_node("Companero").queue_free()
+	_comprobar(granja.abierta and _nivel.bateria.canon.destrozado and _nivel.enemigos_en_pie() == 6, "se reintenta desde el cañón volado")
+	await _esperar(6.0)
+	_comprobar(jugador.salud.actual == 100 and jugador.fusil.reserva == 30, "se aparece a cubierto")
+
+	var caja: Municion = _nivel.get_node("Escenario/Granja/CartuchosBateria/Municion")
+	_colocar(jugador, caja.global_position + Vector3(0, 0, 1.2))
+	Input.action_press("usar")
+	await _esperar(caja.segundos * 0.5)
+	_comprobar("munición" in str(_nivel.get_node("Interfaz/HUD").accion_cercana()), "se ofrece coger munición")
+	await _esperar(caja.segundos)
+	Input.action_release("usar")
+	_comprobar(jugador.fusil.reserva == 60 and jugador.granadas == 4 and caja.vacia and not jugador.fusil.ocupado, "la caja rellena una vez")
+
+	var mapa := jugador.get_world_3d().navigation_map
+	for tramo: Array in [[Vector3(0, 0, -55), Vector3(-2, 0, -76), "por el paso y el portón", 24.0], [Vector3(8, 0, -72), Vector3(2.5, 0, -82.5), "por el granero", 17.0],
+			[Vector3(-2, 0, -78), Vector3(-6, 0, -78), "a la casa", 5.0], [Vector3(-2, 0, -86), Vector3(0, 0, -95), "al campo de atrás", 11.0]]:
+		var ruta := NavigationServer3D.map_get_path(mapa, tramo[0], tramo[1], true)
+		var largo := 0.0
+		for i in range(1, ruta.size()):
+			largo += ruta[i].distance_to(ruta[i - 1])
+		_comprobar(ruta.size() > 1 and ruta[-1].distance_to(tramo[1]) < 1.0 and largo < tramo[3], "se llega %s (%.1f m)" % [tramo[2], largo])
+
+	jugador.salud.maxima = 100000
+	jugador.salud.actual = 100000
+	_colocar(jugador, Vector3(0, 0, -58.5))
+	jugador.rotation = Vector3.ZERO
+	await _esperar(6.0)
+	await _captura("39_granja")
+	# Antes de que Flanqueo mande a un centinela hacia el jugador quieto, que da la alarma a todos.
+	_comprobar(defensores.slice(2).all(func(s: SoldadoEnemigo) -> bool: return s.en_espera), "los de dentro aún no saben nada")
+	# Aciertan por probabilidad: puede tardar.
+	var hiere := await _hasta(func() -> bool: return jugador.salud.actual < 100000, 40.0)
+	_comprobar(hiere, "la avanzada defiende el camino")
+	var antes := jugador.salud.actual
+	_colocar(jugador, Vector3(-2, 0, -73))
+	await _esperar(14.0)
+	await _captura("40_porton")
+	_comprobar(defensores.all(func(s: SoldadoEnemigo) -> bool: return not s.en_espera) and jugador.salud.actual < antes, "desde el patio disparan a quien entra por el portón")
+	for defensor: SoldadoEnemigo in defensores:
+		print("   ", defensor.name, " ", defensor.global_position.snappedf(0.1), " ", Soldado.Estado.keys()[defensor.estado])
+	antes = jugador.salud.actual
+	_colocar(jugador, Vector3(8, 0, -75.5))
+	hiere = await _hasta(func() -> bool: return jugador.salud.actual < antes, 40.0)
+	await _captura("41_granero")
+	_comprobar(hiere, "y en el granero también")
+
+	_colocar(jugador, Vector3(-1.5, 0, -78))
+	jugador.rotation = Vector3(0, PI / 2, 0)
+	Input.action_press("avanzar")
+	await _esperar(1.0)
+	_comprobar(jugador.global_position.x > -4.1, "la casa sigue cerrada")
+	for defensor: Variant in defensores:
+		if is_instance_valid(defensor):
+			defensor.salud.recibir_dano(100)
+	await _esperar(0.1)
+	Input.action_release("avanzar")
+	_comprobar(granja.casa_abierta and "entra en la casa" in _objetivo(_nivel) and not _nivel.objetivo_cumplido, "al caer todos, llaman desde la casa")
+	await _esperar(1.7)
+	await _captura("42_casa")
+	Input.action_press("avanzar")
+	var dentro := await _hasta(func() -> bool: return _nivel.objetivo_cumplido, 4.0)
+	Input.action_release("avanzar")
+	await _captura("43_supervivientes")
+	_comprobar(dentro and jugador.global_position.x < -4.0 and "nuestra" in _objetivo(_nivel), "al encontrar a los supervivientes se cumple la misión")
+
+
 func _pulsar_reiniciar(con_mayus: bool) -> void:
 	var tecla := InputEventKey.new()
 	tecla.keycode = KEY_ENTER
@@ -892,6 +1012,8 @@ func _objetivo(nivel: Nivel) -> String:
 
 func _probar_terreno() -> void:
 	await _cargar()
+	# Como tras volar el cañón, para alcanzar también las de la granja.
+	_nivel.granja.paso.enabled = true
 	_quitar_soldados()
 	_nivel.get_node("Companero").queue_free()
 	await _esperar(0.5)

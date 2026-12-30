@@ -14,22 +14,40 @@ const PARTES := {
 	"madera_p": [Formas.Relieve.MADERA, Vector3(1.0, 1.0, 1.001)],
 }
 
-@export_enum("pared_lisa", "pared_ventana", "pared_puerta", "esquina", "tejado", "vigas") var pieza := "pared_lisa":
+@export_enum("pared_lisa", "pared_lisa_b", "pared_ventana", "pared_ventana_entera", "pared_tapiada", "pared_puerta", "pared_paso",
+		"hoja_puerta", "esquina", "hastial", "tejado", "tejado_hundido", "tejado_entero", "vigas", "carro", "pozo", "lena") var pieza := "pared_lisa":
 	set(valor):
 		pieza = valor
+		_rehacer()
+
+## Crea puntos de cobertura como los de un muro de «tamano». Para lo que está suelto: carro, pozo…
+@export var cubre := false
+## Metros que baja el barro que salpica desde el suelo.
+@export var menos_barro := 0.0:
+	set(valor):
+		menos_barro = valor
 		_rehacer()
 
 var _cajas: Array[CollisionShape3D] = []
 
 
 func _init() -> void:
-	# Sus sitios para cubrirse dependen del edificio: se ponen a mano al montarlo.
+	# Los de las paredes dependen del edificio: se ponen a mano al montarlo.
 	con_coberturas = false
 
 
-## Las cajas de verdad, para que los soldados crucen las puertas.
+func _ready() -> void:
+	super()
+	if cubre and not Engine.is_editor_hint():
+		_crear_coberturas()
+
+
+## Las cajas de verdad, para que los soldados crucen las puertas. Las hojas se abren y por los
+## tejados no se anda.
 func caras_navegacion() -> PackedVector3Array:
 	var caras := PackedVector3Array()
+	if pieza.begins_with("tejado") or pieza in ["hastial", "hoja_puerta"]:
+		return caras
 	for colision in _cajas:
 		var caja := BoxMesh.new()
 		caja.size = colision.shape.size
@@ -64,7 +82,7 @@ func _construir(destino: Node3D, _azar: RandomNumberGenerator) -> void:
 		if not ResourceLoader.exists(ruta):
 			continue
 		var sitio: Array[Transform3D] = [Transform3D(Basis.from_scale(PARTES[parte][1]), Vector3.ZERO)]
-		var lote := Formas.lote(load(ruta), sitio, PackedColorArray([Color.WHITE]), PARTES[parte][0])
+		var lote := Formas.lote(load(ruta), sitio, PackedColorArray([Color.WHITE]), PARTES[parte][0], -menos_barro)
 		lote.material_override = Formas.MATERIAL_SUCIO
 		# Las versiones lejanas que genera Godot redondean los sillares: se retrasan.
 		lote.lod_bias = 5.0

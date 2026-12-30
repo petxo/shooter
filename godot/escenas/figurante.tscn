@@ -15,7 +15,7 @@ script = ExtResource("figurante")
 [node name="Figura" type="Node3D" parent="."]
 script = ExtResource("figura")
 tela = Color(0.4, 0.49, 0.62, 1)
-casco = 0
+uniforme = 0
 fusil = 1
 
 [node name="Colision" type="CollisionShape3D" parent="."]

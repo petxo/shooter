@@ -37,6 +37,7 @@ ROBLE = (0.3, 0.23, 0.16)
 QUEMADO = (0.13, 0.11, 0.095)
 PINTURA = (0.31, 0.345, 0.325)
 TEJA = (0.355, 0.265, 0.22)
+HIERRO = (0.2, 0.185, 0.17)
 
 azar = random.Random()
 piezas = {}
@@ -79,9 +80,74 @@ class Malla:
             aristas = {a for v in nuevos for a in v.link_edges}
             bmesh.ops.bevel(self.bm, geom=list(aristas), offset=bisel, segments=1, affect="EDGES")
 
+    def anillo(self, sitio, r_int, r_ext, alto, color, lados=32, desde=0.0, hasta=360.0, bisel=0.0, deforme=0.0):
+        """Aro macizo alrededor del eje Z de «sitio», o solo un arco. Con r_int = 0 es un cilindro.
+        «color» puede ser una función del ángulo."""
+        cerrado = hasta - desde >= 360
+        pasos = lados if cerrado else max(1, round(lados * (hasta - desde) / 360))
+        matriz = self.sitio @ sitio
+        perfil = [(r_int, 0), (r_ext, 0), (r_ext, 1), (r_int, 1)] if r_int else [(r_ext, 0), (r_ext, 1)]
+        secciones = []
+        for i in range(pasos if cerrado else pasos + 1):
+            a = math.radians(desde + (hasta - desde) * i / pasos)
+            secciones.append([self.bm.verts.new(matriz @ Vector((r * math.sin(a), r * math.cos(a), (h - 0.5) * alto))) for r, h in perfil])
+        caras = []
+        for i in range(pasos):
+            p, q = secciones[i], secciones[(i + 1) % len(secciones)]
+            nuevas = [self.bm.faces.new((p[k], q[k], q[(k + 1) % len(p)], p[(k + 1) % len(p)])) for k in range(len(p) if r_int else 1)]
+            # Las caras curvas se suavizan; las planas y sus aristas, no.
+            for k, cara in enumerate(nuevas):
+                cara.smooth = k % 2 == 1 if r_int else True
+            angulo = desde + (hasta - desde) * (i + 0.5) / pasos
+            self.pintar(nuevas, color(angulo) if callable(color) else color)
+            caras += nuevas
+        if not cerrado:
+            tapas = [self.bm.faces.new(secciones[0]), self.bm.faces.new(secciones[-1])]
+        elif not r_int:
+            tapas = [self.bm.faces.new([v[0] for v in secciones]), self.bm.faces.new([v[1] for v in secciones])]
+        else:
+            tapas = []
+        for cara, vecina in zip(tapas, (caras[0], caras[-1])):
+            self.pintar([cara], [x ** (1 / 2.2) for x in vecina.loops[0][self.color][:3]])
+        caras += tapas
+        aristas = {a for cara in caras for a in cara.edges if not all(v.smooth for v in a.link_faces)}
+        for arista in aristas:
+            arista.smooth = False
+        for v in {v for cara in caras for v in cara.verts}:
+            v.co += Vector(azar.uniform(-deforme, deforme) for _ in range(3))
+        if bisel:
+            for cara in caras:
+                cara.smooth = False
+            self.bm.normal_update()
+            bordes = [a for a in {a for cara in caras for a in cara.edges} if len(a.link_faces) == 2 and a.link_faces[0].normal.dot(a.link_faces[1].normal) ** 2 < 0.5]
+            bmesh.ops.bevel(self.bm, geom=bordes, offset=bisel, segments=1, affect="EDGES")
+
+    def _hacia_fuera(self):
+        """Orienta las caras de cada trozo hacia fuera. recalc_face_normals las deja coherentes entre
+        sí, pero a veces todas hacia dentro, y en el juego el trozo se ve hueco: lo dice su volumen."""
+        bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
+        pendientes = set(self.bm.faces)
+        while pendientes:
+            trozo, cola = [], [pendientes.pop()]
+            while cola:
+                cara = cola.pop()
+                trozo.append(cara)
+                for arista in cara.edges:
+                    for vecina in arista.link_faces:
+                        if vecina in pendientes:
+                            pendientes.remove(vecina)
+                            cola.append(vecina)
+            centro = trozo[0].verts[0].co.copy()
+            volumen = 0.0
+            for cara in trozo:
+                v = [x.co - centro for x in cara.verts]
+                volumen += sum(v[0].dot(v[i].cross(v[i + 1])) for i in range(1, len(v) - 1))
+            if volumen < 0.0:
+                bmesh.ops.reverse_faces(self.bm, faces=trozo)
+
     def terminar(self):
         malla = bpy.data.meshes.new(self.nombre)
-        bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
+        self._hacia_fuera()
         self.bm.to_mesh(malla)
         self.bm.free()
         malla.color_attributes.active_color_index = 0
@@ -248,7 +314,7 @@ def dintel(hueco, fondo, vencido):
     material("madera_h").bloque(((a + b) / 2, 0.0, d + 0.1), (b - a + 0.62, fondo - 0.02, 0.2), ROBLE, girar(vencido, "Y"), 0.02, 0.008)
 
 
-def ventana(hueco):
+def ventana(hueco, contraventanas=False):
     a, b, c, d = hueco
     fondo = GRUESO + 0.07
     horizontal, vertical = material("madera_h"), material("madera_v")
@@ -265,6 +331,11 @@ def ventana(hueco):
     vertical.bloque((0.0, y, c + 0.36), (0.05, 0.05, 0.62), variar(PINTURA), girar(1.7, "Y"), 0.006)
     horizontal.bloque((-0.24, y, c + 0.62), (0.42, 0.045, 0.045), variar(PINTURA), girar(-2.9, "Y"), 0.006)
 
+    if contraventanas:
+        for lado in (-1, 1):
+            gozne = Matrix.Translation((lado * (b + 0.05), -fondo / 2 - 0.03, d - 0.06)) @ girar(lado * -1.5, "Y")
+            hoja(gozne, lado, 4, 0.13, 1.1, (-0.12, -0.86), falta=1 if lado > 0 else -1)
+        return
     # Contraventana izquierda, abierta contra la pared y colgando de una bisagra.
     gozne = Matrix.Translation((a - 0.03, -fondo / 2 - 0.03, d - 0.12)) @ girar(9, "Y") @ girar(6, "Z")
     hoja(gozne, -1, 4, 0.125, 1.12, (-0.12, -0.86), falta=2, rota=3)
@@ -340,15 +411,80 @@ def pared_lisa():
     colision_muro(perfil)
 
 
+PERFIL_ENTERO = [(-2.0, 3.0), (-1.3, 3.0), (-0.6, 2.85), (0.2, 2.75), (0.8, 2.8), (1.3, 2.95), (2.0, 3.0)]
+VENTANA = (-0.5, 0.5, 0.95, 2.15)
+PUERTA = (-0.8, 0.8, 0.0, 2.2)
+
+
+def pared_ventana_entera():
+    """Como pared_ventana, pero casa por los dos lados."""
+    Muro(-2.0, 2.0, PERFIL_ENTERO, VENTANA, semilla=21.4).construir()
+    ventana(VENTANA, contraventanas=True)
+    escombros(30, -1.8, 1.8, -1.0)
+    colision_muro(PERFIL_ENTERO, VENTANA)
+
+
+def pared_tapiada():
+    """Con la ventana cegada con tablas: ni se ve ni se dispara por ella."""
+    Muro(-2.0, 2.0, PERFIL_ENTERO, VENTANA, semilla=33.8).construir()
+    fondo = GRUESO + 0.07
+    a, b, c, d = VENTANA
+    jambas(VENTANA, fondo)
+    material("piedra").bloque((0.02, 0.0, c - 0.055), (b - a + 0.56, fondo + 0.12, 0.11), variar(CANTERIA, 0.05), bisel=0.02, deforme=0.006)
+    dintel(VENTANA, fondo, 0.6)
+    # Un fondo de tablas verticales cierra las rendijas de las clavadas por fuera.
+    for i in range(6):
+        material("madera_v").bloque((a + (i + 0.5) * (b - a) / 6, 0.02, (c + d) / 2), ((b - a) / 6 - 0.004, 0.03, d - c), variar(PINTURA, 0.25), bisel=0)
+    for i, vuelta in enumerate((3, -4, 1.5, 6, -2)):
+        material("madera_h").bloque((azar.uniform(-0.05, 0.05), -fondo / 2 - 0.02 - 0.01 * (i % 2), c + 0.14 + i * 0.235), (azar.uniform(1.3, 1.55), 0.03, 0.17), variar(ROBLE, 0.3), girar(vuelta, "Y"), 0.005, 0.004)
+    escombros(30, -1.8, 1.8, 1.2)
+    colision_muro(PERFIL_ENTERO)
+
+
+def pared_lisa_b():
+    """Otra pared lisa, para que no se note que se repite: casi entera y con una grieta arriba."""
+    perfil = [(-2.0, 3.0), (-1.2, 2.95), (-0.95, 2.6), (-0.7, 2.5), (-0.45, 2.85), (0.4, 3.05), (1.2, 2.9), (2.0, 3.0)]
+    Muro(-2.0, 2.0, perfil, semilla=52.6).construir()
+    escombros(30, -1.8, 1.2, -0.7)
+    colision_muro(perfil)
+
+
+def vano_puerta():
+    fondo = GRUESO + 0.07
+    Muro(-2.0, 2.0, PERFIL_ENTERO, PUERTA, semilla=4.6).construir()
+    jambas(PUERTA, fondo)
+    dintel(PUERTA, fondo, -0.8)
+    material("piedra").bloque((0.0, 0.0, 0.075), (1.62, fondo + 0.1, 0.15), variar(CANTERIA, 0.05), bisel=0.025, deforme=0.008)
+
+
+def pared_paso():
+    """El hueco de la puerta sin hojas: se cierra con dos piezas «hoja»."""
+    vano_puerta()
+    escombros(30, -1.9, 1.9, -1.4, PUERTA)
+    colision_muro(PERFIL_ENTERO, PUERTA)
+
+
+def hoja_puerta():
+    """Media puerta de 0,8 m. El origen es el gozne, a la izquierda."""
+    hoja(Matrix.Translation((0.0, 0.0, 2.12)), 1, 5, 0.158, 1.96, (-0.25, -1.0, -1.7))
+    colision((0.4, 0.0, 1.15), (0.8, 0.08, 2.1))
+
+
+def hastial():
+    """Triángulo de 8 m que cierra el tejado por los extremos. Va con el mismo origen que la pared."""
+    perfil = [(-4.0, 0.05), (-1.3, 1.5), (-0.8, 1.35), (-0.3, 1.8), (0.4, 1.62), (0.9, 1.7), (4.0, 0.05)]
+    Muro(-4.0, 4.0, perfil, uniones=(False, False), semilla=61.0, sitio=Matrix.Translation((0.0, 0.0, ALTO))).construir()
+    # Un tirante tapa el hueco que deja el borde roto de la pared de debajo.
+    for x in (-1.98, 1.98):
+        material("madera_h").bloque((x, 0.0, ALTO - 0.17), (3.94, GRUESO - 0.08, 0.42), variar(ROBLE), bisel=0.02, deforme=0.004)
+    for lado in (-1, 1):
+        colision((lado * 1.5, 0.0, ALTO + 0.5), (2.6, GRUESO, 1.0))
+
+
 def pared_puerta():
     """Portón de dos hojas: queda una, abierta hacia dentro. La otra está en el suelo."""
-    perfil = [(-2.0, 3.0), (-1.3, 3.0), (-0.6, 2.85), (0.2, 2.75), (0.8, 2.8), (1.3, 2.95), (2.0, 3.0)]
-    hueco = (-0.8, 0.8, 0.0, 2.2)
-    fondo = GRUESO + 0.07
-    Muro(-2.0, 2.0, perfil, hueco, semilla=4.6).construir()
-    jambas(hueco, fondo)
-    dintel(hueco, fondo, -0.8)
-    material("piedra").bloque((0.0, 0.0, 0.075), (1.62, fondo + 0.1, 0.15), variar(CANTERIA, 0.05), bisel=0.025, deforme=0.008)
+    perfil, hueco = PERFIL_ENTERO, PUERTA
+    vano_puerta()
     hoja(Matrix.Translation((-0.78, 0.16, 2.1)) @ girar(98, "Z") @ girar(2.5, "Y"), 1, 5, 0.155, 1.95, (-0.25, -1.55), rota=4)
     for i in range(4):
         material("madera_h").bloque((1.25 + azar.uniform(-0.05, 0.05), 0.85 + i * 0.16, 0.19 + i * 0.012), (1.7 - i * 0.12, 0.145, 0.03),
@@ -382,27 +518,30 @@ def esquina():
     colision((0.0, 1.1, 1.5), (GRUESO + 0.05, 1.8, 3.0))
 
 
-def tejado():
+def tejado(fondo=3.0, grados=40, hundido=True):
     """Una vertiente: se pone sobre una pared, con el mismo origen, y sube hacia dentro hasta la
     cumbrera, a 3 m. Medio hundida: quedan tejas abajo y a los lados."""
-    pendiente = math.radians(40)
-    largo = 3.0 / math.cos(pendiente) + 0.45
+    pendiente = math.radians(grados)
+    largo = fondo / math.cos(pendiente) + 0.45
     plano = Matrix.Translation((0.0, -0.45 * math.cos(pendiente), ALTO + 0.16 - 0.45 * math.sin(pendiente))) @ Matrix.Rotation(pendiente, 4, "X")
     giro = plano.to_3x3().to_4x4()
 
     def queda(x, s):
         """Positivo donde sigue habiendo tejas. «s» son los metros de pendiente desde el alero."""
+        if not hundido:
+            return 0.62 + 0.75 * noise.noise(Vector((x * 1.1, s * 1.1, 8.0)))
         lejos = math.hypot((x - 0.35) / 1.25, (s - 2.9) / 1.55)
         return lejos - 1.0 + 0.45 * noise.noise(Vector((x * 1.3, s * 1.3, 3.0)))
 
     material("madera_h").bloque((0.0, 0.0, ALTO + 0.06), (3.98, 0.18, 0.16), variar(ROBLE), bisel=0.012, deforme=0.004)
-    material("madera_h").bloque((0.0, 3.0, ALTO + 0.12 + 3.0 * math.tan(pendiente)), (3.98, 0.14, 0.2), variar(ROBLE), bisel=0.012, deforme=0.004)
+    material("madera_h").bloque((0.0, fondo, ALTO + 0.12 + fondo * math.tan(pendiente)), (3.98, 0.14, 0.2), variar(ROBLE), bisel=0.012, deforme=0.004)
     for i in range(6):
         x = -1.8 + i * 0.72
-        partido = {3: 1.9, 4: 2.5}.get(i, largo)
+        partido = {3: 1.9, 4: 2.5}.get(i, largo) if hundido else largo
         material("madera_p").bloque(plano @ Vector((x, partido / 2, 0.0)), (0.09, partido, 0.14), variar(ROBLE), giro @ girar(azar.uniform(-0.6, 0.6), "Z"), 0.01, 0.004)
     # El trozo que falta de un par cuelga hacia dentro.
-    material("madera_v").bloque((0.38, 1.75, 3.75), (0.085, 0.13, 1.35), variar(ROBLE), girar(17, "X") @ girar(9, "Y"), 0.01, 0.006)
+    if hundido:
+        material("madera_v").bloque((0.38, 1.75, 3.75 - (0.25 if grados < 40 else 0.0)), (0.085, 0.13, 1.35), variar(ROBLE), girar(17, "X") @ girar(9, "Y"), 0.01, 0.006)
     s = 0.12
     while s < largo - 0.1:
         x = -1.99
@@ -426,9 +565,21 @@ def tejado():
             baja = azar.uniform(0.02, 0.14) if suelta else 0.0
             material("piedra").bloque(plano @ Vector(((a + b) / 2, s - baja, 0.125 + azar.uniform(0.0, 0.006))), (b - a - 0.008, 0.36, 0.018),
                                       variar(TEJA, 0.25), giro @ girar(-3.2, "X") @ torcida, 0)
+    if not hundido:
+        colision(plano @ Vector((0.0, largo / 2, 0.06)), (4.0, largo, 0.24), giro)
+        return
     # Una sola caja en la parte que aguanta; el agujero queda libre para las granadas.
     colision(plano @ Vector((0.0, 0.7, 0.06)), (4.0, 1.4, 0.24), giro)
     colision(plano @ Vector((-1.55, largo / 2 + 0.7, 0.06)), (0.9, largo - 1.4, 0.24), giro)
+
+
+def tejado_hundido():
+    """Vertiente para edificios de 8 m: llega a la cumbrera a 4 m."""
+    tejado(4.0, 30)
+
+
+def tejado_entero():
+    tejado(4.0, 30, hundido=False)
 
 
 def vigas():
@@ -454,7 +605,124 @@ def vigas():
     colision((0.0, 0.0, 0.45), (2.6, 1.0, 0.9))
 
 
-PIEZAS = {f.__name__: f for f in (pared_lisa, pared_ventana, pared_puerta, esquina, tejado, vigas)}
+def rueda(sitio, radio=0.56, desde=0.0, hasta=360.0):
+    """Rueda de carro con el eje en Z: cubo torneado, diez radios, pinas de madera y llanta de hierro."""
+    madera = material("madera_h")
+    tonos = [variar(ROBLE, 0.16) for _ in range(5)]
+    def pina(angulo):
+        return tonos[int(angulo / 72) % 5]
+    madera.anillo(sitio, radio - 0.095, radio - 0.014, 0.075, pina, 40, desde, hasta)
+    # La llanta sigue entera aunque falten pinas.
+    madera.anillo(sitio, radio - 0.014, radio, 0.085, HIERRO, 40)
+    for i in range(10):
+        angulo = 18 + i * 36
+        entero = desde <= angulo <= hasta
+        largo = radio - 0.09 if entero else radio * azar.uniform(0.45, 0.7)
+        # Más gruesos junto al cubo.
+        for r0, r1, grueso in ((0.05, largo * 0.55, 0.05), (largo * 0.5, largo + (0.02 if entero else 0.0), 0.04)):
+            giro = girar(-angulo, "Z")
+            madera.bloque(sitio @ giro @ Vector((0.0, (r0 + r1) / 2, 0.0)), (grueso, r1 - r0, grueso * 0.85), variar(ROBLE, 0.12), sitio.to_3x3().to_4x4() @ giro, 0.007)
+    madera.anillo(sitio, 0.0, 0.095, 0.2, variar(ROBLE, 0.1), 16)
+    for z in (-0.085, 0.085):
+        madera.anillo(sitio @ Matrix.Translation((0.0, 0.0, z)), 0.093, 0.104, 0.03, HIERRO, 16)
+    madera.anillo(sitio, 0.0, 0.035, 0.27, HIERRO, 10)
+
+
+def carro():
+    """Volcado sobre un costado: el fondo de la caja hace de parapeto. Las ruedas miran a -Y."""
+    horizontal, vertical = material("madera_h"), material("madera_v")
+    # Fondo: tablas a tope, con las puntas desiguales.
+    for i in range(6):
+        horizontal.bloque((azar.uniform(-0.03, 0.03), 0.0, 0.1 + i * 0.182), (2.1 + azar.uniform(-0.08, 0.08), 0.045, 0.176), variar(ROBLE, 0.22), girar(azar.uniform(-0.5, 0.5), "Y"), 0.006)
+    # Bastidor: dos largueros que siguen en las varas de tiro y tres travesaños.
+    for z in (0.24, 0.86):
+        horizontal.bloque((0.42, -0.075, z), (3.1, 0.09, 0.1), variar(ROBLE, 0.12), bisel=0.012, deforme=0.004)
+    for x in (-0.9, -0.3, 0.9):
+        vertical.bloque((x, -0.07, 0.55), (0.1, 0.08, 1.08), variar(ROBLE, 0.15), bisel=0.01)
+    # Costados: el de abajo aguanta el peso y el de arriba ha perdido una tabla. Llevan estacas.
+    for z, tablas in ((0.05, (0.11, 0.29, 0.47)), (1.1, (0.11, 0.29))):
+        for y in tablas:
+            horizontal.bloque((azar.uniform(-0.03, 0.03), y, z), (2.0 + azar.uniform(-0.1, 0.05), 0.165, 0.035), variar(ROBLE, 0.22), girar(azar.uniform(-0.8, 0.8), "Z"), 0.005)
+        for x in (-0.8, 0.0, 0.8):
+            material("madera_p").bloque((x, 0.28, z + (0.035 if z < 0.5 else -0.035)), (0.07, 0.6, 0.045), variar(ROBLE, 0.15), bisel=0.008)
+    # Testero, a la izquierda.
+    for y in (0.12, 0.31):
+        vertical.bloque((-1.0, y, 0.57), (0.035, 0.17, 1.02), variar(ROBLE, 0.2), bisel=0.005)
+    # El eje queda de pie: una rueda en el aire. La otra se ha soltado y se apoya en el fondo.
+    vertical.bloque((0.28, -0.17, 0.62), (0.1, 0.1, 1.1), variar(ROBLE), bisel=0.012)
+    for z in (0.24, 0.86):
+        horizontal.bloque((0.28, -0.17, z), (0.16, 0.12, 0.05), HIERRO, bisel=0.006)
+    rueda(Matrix.Translation((0.28, -0.17, 1.24)) @ girar(3, "X") @ girar(-2, "Y"))
+    rueda(Matrix.Translation((-0.62, -0.46, 0.56)) @ girar(76, "X") @ girar(20, "Z"), desde=0.0, hasta=288.0)
+    colision((0.0, 0.02, 0.56), (2.1, 0.6, 1.12))
+
+
+def pozo():
+    """Brocal de sillares curvos con torno, cuerda, cubo y unas tablas que lo tapan a medias."""
+    piedra, vertical, horizontal = material("piedra"), material("madera_v"), material("madera_h")
+    # Relleno macizo, algo hundido: por las juntas se ve mortero, no el otro lado.
+    piedra.anillo(Matrix.Translation((0.0, 0.0, 0.42)), 0.535, 0.745, 0.84, MORTERO, 36)
+    for f in range(4):
+        remate = f == 3
+        cantidad, alto = (9, 0.17) if remate else (11, 0.27)
+        z = 0.915 if remate else 0.135 + f * 0.275
+        dentro, fuera = (0.49, 0.83) if remate else (0.515, 0.775)
+        angulo = 13.0 * f
+        cortes = [360 / cantidad * (i + azar.uniform(-0.12, 0.12)) for i in range(cantidad)]
+        for i, corte in enumerate(cortes):
+            fin = cortes[(i + 1) % cantidad] + (360 if i == cantidad - 1 else 0)
+            sitio = Matrix.Translation((0.0, 0.0, z)) @ girar(azar.uniform(-0.5, 0.5), "X")
+            piedra.anillo(sitio, dentro + azar.uniform(-0.01, 0.01), fuera + azar.uniform(-0.015, 0.015), alto - 0.012, variar(CANTERIA, 0.12),
+                          48, angulo + corte + 0.7, angulo + fin - 0.7, bisel=0.016, deforme=0.004)
+    piedra.anillo(Matrix.Translation((0.0, 0.0, 0.2)), 0.0, 0.54, 0.1, (0.035, 0.035, 0.03), 24)
+    # Tablas podridas sobre la mitad de la boca.
+    for i, y in enumerate((0.2, 0.37, 0.54)):
+        horizontal.bloque((azar.uniform(-0.05, 0.05), y, 1.018 + 0.004 * i), (1.42 - i * 0.12, 0.155, 0.032), variar(ROBLE, 0.25), girar(azar.uniform(-3, 3), "Z"), 0.006, 0.003)
+    # Torno.
+    for x in (-0.68, 0.68):
+        vertical.bloque((x, 0.0, 1.5), (0.12, 0.12, 1.1), variar(ROBLE, 0.12), girar(x * 1.5, "Y"), 0.015, 0.004)
+        for y in (-1, 1):
+            vertical.bloque((x, y * 0.2, 1.2), (0.07, 0.07, 0.56), variar(ROBLE, 0.15), girar(y * 36, "X"), 0.01)
+    horizontal.bloque((0.0, 0.0, 2.07), (1.8, 0.13, 0.11), variar(ROBLE, 0.12), girar(1.5, "Y"), 0.015, 0.004)
+    eje = Matrix.Translation((0.0, 0.0, 1.62)) @ girar(90, "Y")
+    horizontal.anillo(eje, 0.0, 0.08, 1.24, variar(ROBLE, 0.1), 16)
+    horizontal.anillo(eje, 0.0, 0.022, 1.75, HIERRO, 8)
+    horizontal.bloque((0.87, 0.0, 1.5), (0.03, 0.04, 0.27), HIERRO, bisel=0.006)
+    horizontal.anillo(Matrix.Translation((0.97, 0.0, 1.38)) @ girar(90, "Y"), 0.0, 0.022, 0.2, variar(ROBLE), 8)
+    cuerda = (0.45, 0.38, 0.27)
+    for i in range(7):
+        horizontal.anillo(eje @ Matrix.Translation((0.0, 0.0, -0.1 + i * 0.03)), 0.075, 0.098, 0.027, variar(cuerda, 0.12), 14)
+    vertical.anillo(Matrix.Translation((-0.09, -0.088, 1.36)), 0.0, 0.012, 0.52, cuerda, 6)
+    # Cubo colgado: duelas y dos aros.
+    for i in range(12):
+        giro = girar(i * 30, "Z")
+        vertical.bloque(Vector((-0.09, -0.088, 0.98)) + giro @ Vector((0.0, 0.122, 0.0)), (0.066, 0.016, 0.25), variar(ROBLE, 0.2), giro @ girar(-5, "X"), 0)
+    for z, r in ((0.91, 0.137), (1.05, 0.149)):
+        horizontal.anillo(Matrix.Translation((-0.09, -0.088, z)), r - 0.012, r, 0.022, HIERRO, 18)
+    horizontal.anillo(Matrix.Translation((-0.09, -0.088, 0.88)), 0.0, 0.118, 0.02, variar(ROBLE), 12)
+    colision((0.0, 0.0, 0.5), (1.55, 1.55, 1.0))
+
+
+def lena():
+    """Leña apilada entre dos estacas."""
+    radio = 0.115
+    for f in range(5):
+        for i in range(9 - f % 2):
+            r = radio * azar.uniform(0.86, 1.02)
+            sitio = Matrix.Translation(((i - (8 - f % 2) / 2) * radio * 2, azar.uniform(-0.05, 0.05), 0.2 + f * radio * 1.78)) @ girar(90, "X") @ girar(azar.uniform(0, 60), "Z")
+            tronco = material("madera_p")
+            nuevos = bmesh.ops.create_cone(tronco.bm, cap_ends=True, segments=7, radius1=r, radius2=r * 0.95, depth=0.85, matrix=sitio)["verts"]
+            corteza = variar(ROBLE, 0.2)
+            for cara in {c for v in nuevos for c in v.link_faces}:
+                tronco.pintar([cara], variar((0.5, 0.4, 0.28), 0.12) if len(cara.verts) > 4 else corteza)
+    for x in (-1.1, 1.1):
+        material("madera_v").bloque((x, 0.0, 0.65), (0.09, 0.1, 1.3), variar(ROBLE), girar(x * 3, "Y"), 0.01, 0.004)
+    colision((0.0, 0.0, 0.55), (2.2, 0.85, 1.1))
+
+
+PIEZAS = {f.__name__: f for f in (
+    pared_lisa, pared_lisa_b, pared_ventana, pared_ventana_entera, pared_tapiada, pared_puerta, pared_paso, hoja_puerta,
+    esquina, hastial, tejado, tejado_hundido, tejado_entero, vigas, carro, pozo, lena)}
 
 
 def main():

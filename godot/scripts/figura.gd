@@ -9,11 +9,11 @@ extends Node3D
 
 enum Arma3D { FUSIL, AMETRALLADORA, NINGUNA }
 
-## De cada fusil, en sus coordenadas: la boca, dónde lo sujeta la mano izquierda y cuánto se aparta la
-## derecha de la empuñadura para llegar al cerrojo.
+## De cada fusil, en sus coordenadas: la boca y cuánto se aparta la mano derecha de la
+## empuñadura para llegar al cerrojo.
 const FUSILES := {
-	PiezasSoldado.Modelo.GEWEHR: { boca = Vector3(0.0, 0.046, -0.98), cana = Vector3(0.0, -0.012, -0.3), cerrojo = Vector3(0.09, 0.1, -0.07) },
-	PiezasSoldado.Modelo.BERTHIER: { boca = Vector3(0.0, 0.026, -0.7), cana = Vector3(0.0, -0.008, -0.3), cerrojo = Vector3(0.09, 0.09, -0.1) },
+	PiezasSoldado.Modelo.GEWEHR: { boca = Vector3(0.0, 0.046, -0.98), cerrojo = Vector3(0.09, 0.1, -0.07) },
+	PiezasSoldado.Modelo.BERTHIER: { boca = Vector3(0.0, 0.026, -0.7), cerrojo = Vector3(0.09, 0.09, -0.1) },
 }
 
 const TOBILLO := 0.08
@@ -36,7 +36,9 @@ const ALTURA_APOYO := 0.1
 const DESVIO_MAXIMO := 0.3
 
 @export var tela := Color(0.4, 0.43, 0.36)
-@export var casco := PiezasSoldado.Casco.ACERO
+@export var uniforme := ModeloSoldado.Uniforme.ALEMAN
+## De los alemanes, qué parte lleva abrigo, careta y mochila.
+@export_range(0.0, 1.0) var abrigos := 0.0
 @export var lleva := Arma3D.FUSIL
 @export var fusil := PiezasSoldado.Modelo.GEWEHR
 ## Desactivar si está subido a algo: los pies quedan a la altura del nodo.
@@ -49,7 +51,9 @@ var postura := 0.0
 ## 0 arma baja, 1 encarada.
 var apuntado := 0.0
 
+## Sitio de cada hueso del modelo. No se dibujan.
 var _piezas := {}
+var _modelo: ModeloSoldado
 var _arma: MeshInstance3D
 ## La de palo, en la mano mientras arma el brazo.
 var _granada: MeshInstance3D
@@ -93,12 +97,19 @@ var _parado: Array[bool] = [true, true]
 
 
 func _ready() -> void:
-	var mallas := PiezasSoldado.cuerpo(tela, casco)
-	for nombre: String in ["torso", "cabeza"]:
-		_piezas[nombre] = _agregar(mallas[nombre])
-	for nombre: String in ["muslo", "pierna", "bota", "brazo", "antebrazo"]:
-		for lado: String in ["i", "d"]:
-			_piezas[nombre + lado] = _agregar(mallas[nombre])
+	# Al reintentar, cada uno conserva su aspecto.
+	var azar := RandomNumberGenerator.new()
+	azar.seed = hash(str(get_path()))
+	var suyo := uniforme
+	if uniforme == ModeloSoldado.Uniforme.ALEMAN and azar.randf() < abrigos:
+		suyo = ModeloSoldado.Uniforme.ALEMAN_ABRIGO
+	_modelo = ModeloSoldado.new(suyo)
+	_modelo.variar(azar.randf(), tela)
+	add_child(_modelo, false, Node.INTERNAL_MODE_FRONT)
+	for i in _modelo.get_bone_count():
+		var pieza := Node3D.new()
+		add_child(pieza, false, Node.INTERNAL_MODE_FRONT)
+		_piezas[_modelo.get_bone_name(i)] = pieza
 	_arma = _agregar(PiezasSoldado.ametralladora() if lleva == Arma3D.AMETRALLADORA else PiezasSoldado.fusil(fusil))
 	_arma.visible = lleva != Arma3D.NINGUNA
 	_granada = _agregar(preload("res://modelos/granadas/palo.obj"))
@@ -273,6 +284,7 @@ func _posar() -> void:
 
 	_posar_piernas(cadera, tronco, piernas, caido)
 	_posar_brazos(cadera, tronco, cuello, mirada, caido)
+	_modelo.copiar(_piezas)
 
 
 ## Marcha, reposo y agachado, según la velocidad.
@@ -378,13 +390,13 @@ func _posar_piernas(cadera: Vector3, tronco: Basis, piernas: Basis, caido: float
 		# La rodilla capturada solo dice hacia dónde se dobla la pierna.
 		var guia := piernas * p[Movimientos.RODILLA_I + k] - (ingle + pie) / 2.0
 		var hacia := (guia + piernas * Vector3(lado * 0.02, 0.0, -0.12 * (1.0 - caido))).normalized()
-		var rodilla := _articular(ingle, pie, PiezasSoldado.MUSLO, PiezasSoldado.PIERNA, hacia)
+		var rodilla := _articular(ingle, pie, ModeloSoldado.MUSLO, ModeloSoldado.PIERNA, hacia)
 		rodilla.y = maxf(rodilla.y, _suelo(rodilla) + 0.07)
-		var frente := giro * Vector3.FORWARD
 		# El pie no puede quedar más lejos de lo que da la pierna.
-		pie = rodilla + (pie - rodilla).normalized() * PiezasSoldado.PIERNA
-		_tender("muslo" + letra, ingle, rodilla, frente if caido < 0.5 else hacia)
-		_tender("pierna" + letra, rodilla, pie, frente if caido < 0.5 else hacia)
+		pie = rodilla + (pie - rodilla).normalized() * ModeloSoldado.PIERNA
+		# Una malla que se dobla necesita el mismo frente a los dos lados de la rodilla.
+		_tender("muslo" + letra, ingle, rodilla, hacia)
+		_tender("pierna" + letra, rodilla, pie, hacia)
 		_piezas["bota" + letra].transform = Transform3D(giro, pie)
 	_con_huella = is_inside_tree()
 
@@ -429,30 +441,41 @@ func _posar_brazos(cadera: Vector3, tronco: Basis, cuello: Vector3, mirada: Basi
 	_arma.transform = _colocar_arma(cadera, tronco, caido)
 	for lado: float in [-1.0, 1.0]:
 		var letra := "i" if lado < 0.0 else "d"
-		var hombro := cadera + tronco * Vector3(lado * 0.215, 0.43, 0.0)
-		var mano := _arma.transform * _agarre(lado)
+		var hombro := cadera + tronco * (ModeloSoldado.HOMBRO * Vector3(lado, 1.0, 1.0))
+		# Lo que se lleva a su sitio es la muñeca, y la mano sigue el giro del arma.
+		var muneca := _arma.transform * _agarre(lado)
+		var agarrada := 0.0 if lleva == Arma3D.NINGUNA else 1.0
+		var mano := muneca.origin
 		if lleva == Arma3D.NINGUNA:
 			mano = cadera + tronco * Vector3(lado * 0.27, -0.08, -0.08)
 		if lado > 0.0 and _silbato > 0.0:
-			var boca_cara := cuello + mirada * Vector3(0.02, 0.1, -0.15)
-			mano = mano.lerp(boca_cara, smoothstep(0.0, 0.3, minf(_silbato, SEGUNDOS_SILBATO - _silbato + 0.1)))
+			var boca_cara := cuello + mirada * Vector3(0.095, -0.035, -0.195)
+			var arriba := smoothstep(0.0, 0.3, minf(_silbato, SEGUNDOS_SILBATO - _silbato + 0.1))
+			mano = mano.lerp(boca_cara, arriba)
+			agarrada *= 1.0 - arriba
 		if lado > 0.0 and _lanzamiento > 0.0:
 			mano = mano.lerp(hombro + _lanzando().puntos[Movimientos.MANO_D], _peso_lanzamiento())
+			agarrada *= 1.0 - _peso_lanzamiento()
 		if caido > 0.0:
 			var suelta := hombro + _actual.puntos[Movimientos.MANO_I if lado < 0.0 else Movimientos.MANO_D].rotated(Vector3.UP, _giro_caida)
 			suelta.y = _suelo(suelta) + 0.06
 			mano = mano.lerp(suelta, minf(1.0, caido * 1.6))
-		var codo := _articular(hombro, mano, PiezasSoldado.BRAZO, PiezasSoldado.ANTEBRAZO, Vector3(lado * 0.6, lerpf(-1.0, 0.5, caido), 0.15).normalized())
+			agarrada *= 1.0 - minf(1.0, caido * 1.6)
+		var codo := _articular(hombro, mano, ModeloSoldado.BRAZO, ModeloSoldado.ANTEBRAZO, Vector3(lado * 0.6, lerpf(-1.0, 0.5, caido), 0.15).normalized())
 		if caido > 0.0:
 			codo.y = maxf(codo.y, _suelo(codo) + 0.06)
-		_tender("brazo" + letra, hombro, codo, Vector3.FORWARD)
-		_tender("antebrazo" + letra, codo, mano, Vector3.FORWARD)
+		_doblar_brazo(letra, tronco, hombro, codo, mano, muneca.basis, agarrada)
 		if lado > 0.0:
 			_granada.visible = _lanzamiento > SEGUNDOS_RECOGER_BRAZO and caido == 0.0
 			# Coge el mango por abajo, con la cabeza hacia arriba y atrás.
 			var antebrazo := (mano - codo).normalized()
 			var mango := (Vector3(0.0, 1.0, 0.7).slide(antebrazo).normalized() + antebrazo * 0.4).normalized()
-			_granada.transform = Transform3D(Basis(Quaternion(Vector3.UP, mango)), mano + mango * 0.08)
+			if _granada.visible:
+				var suelta := Transform3D(_piezas.manod.basis, _piezas.manod.position)
+				var puno := ModeloSoldado.puno(true, Vector3.ZERO, mango.slide(antebrazo).normalized(), antebrazo)
+				_piezas.manod.basis = suelta.basis.orthonormalized().slerp(puno.basis, _peso_lanzamiento())
+				mango = -_piezas.manod.basis.x
+				_granada.transform = Transform3D(Basis(Quaternion(Vector3.UP, mango)), _piezas.manod.transform * ModeloSoldado.PUNO + mango * 0.09)
 
 
 func _colocar_arma(cadera: Vector3, tronco: Basis, caido: float) -> Transform3D:
@@ -473,16 +496,36 @@ func _colocar_arma(cadera: Vector3, tronco: Basis, caido: float) -> Transform3D:
 	return pose
 
 
-## Dónde coge el arma cada mano, en coordenadas del arma.
-func _agarre(lado: float) -> Vector3:
+## Muñeca de cada mano, en coordenadas del arma.
+func _agarre(lado: float) -> Transform3D:
 	if lleva == Arma3D.AMETRALLADORA:
-		return Vector3(lado * 0.055, 0.0, 0.02)
-	if lado < 0.0:
-		return FUSILES[fusil].cana
-	# Tras disparar, la mano derecha va al cerrojo, tira y vuelve.
+		return ModeloSoldado.puno(lado > 0.0, Vector3(lado * 0.055, 0.0, 0.0), Vector3.UP, Vector3.FORWARD)
+	var sitio := ModeloSoldado.agarre(lado > 0.0)
+	if lado > 0.0:
+		sitio.origin += _al_cerrojo()
+	return sitio
+
+
+## Tras disparar, la mano derecha va al cerrojo, tira y vuelve.
+func _al_cerrojo() -> Vector3:
 	var t := clampf(1.0 - _cerrojo / SEGUNDOS_CERROJO, 0.0, 1.0) if _cerrojo > 0.0 else 1.0
-	var ida := sin(t * PI)
-	return Vector3(0.0, -0.04, 0.04) + (FUSILES[fusil].cerrojo + Vector3(0.0, 0.0, -0.06 * sin(t * TAU))) * ida
+	return (FUSILES[fusil].cerrojo + Vector3(0.0, 0.0, -0.06 * sin(t * TAU))) * sin(t * PI)
+
+
+## Cada tramo del brazo gira lo justo desde el anterior: así la manga no se retuerce.
+func _doblar_brazo(letra: String, tronco: Basis, hombro: Vector3, codo: Vector3, mano: Vector3, girada: Basis, agarrada: float) -> void:
+	var brazo := _girar_hacia(tronco * ModeloSoldado.reposo("brazo" + letra).basis, codo - hombro)
+	var antebrazo := _girar_hacia(brazo, mano - codo)
+	var suelta := antebrazo * ModeloSoldado.reposo("antebrazo" + letra).basis.inverse() * ModeloSoldado.reposo("mano" + letra).basis
+	_piezas["brazo" + letra].transform = Transform3D(brazo, hombro)
+	_piezas["antebrazo" + letra].transform = Transform3D(antebrazo, codo)
+	_piezas["mano" + letra].transform = Transform3D(suelta.orthonormalized().slerp(girada.orthonormalized(), agarrada) if agarrada > 0.0 else suelta,
+		codo - antebrazo.y * ModeloSoldado.ANTEBRAZO)
+
+
+## Gira lo mínimo una base que cuelga hacia -Y para que apunte hacia «direccion».
+func _girar_hacia(base: Basis, direccion: Vector3) -> Basis:
+	return (Basis(Quaternion(-base.y.normalized(), direccion.normalized())) * base).orthonormalized()
 
 
 ## Rodilla o codo: el vértice del triángulo que forman dos huesos, doblado hacia «hacia».

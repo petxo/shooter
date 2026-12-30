@@ -1,8 +1,8 @@
 @tool
 class_name Tubos
 extends RefCounted
-## Mallas de formas redondeadas, hechas uniendo secciones a lo largo de una línea. La usan el fusil en
-## pantalla y las manos. Las secciones de «largo» son [z, centro y, semiancho, semialto, forma, tinte]:
+## Mallas de formas redondeadas, hechas uniendo secciones a lo largo de una línea. La usa el fusil en
+## pantalla. Las secciones de «largo» son [z, centro y, semiancho, semialto, forma, tinte]:
 ## «forma» es 2 para una elipse y más alta cuanto más cuadrada; «tinte», el color de vértice.
 ## La UV va en metros: U a lo largo de la pieza y V alrededor.
 
